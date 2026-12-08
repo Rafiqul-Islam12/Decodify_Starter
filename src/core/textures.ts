@@ -69,253 +69,271 @@ function circle(ctx: Ctx, x: number, y: number, r: number): void {
 
 /* ------------------------------------------------------------------ tiles */
 
-function drawDirt(ctx: Ctx): void {
-  ctx.fillStyle = '#7a5230';
+/*
+ * Solid and one-way tiles are drawn in neutral greys with white highlights.
+ * `LevelManager` tints them with the level theme's `tile` colour, so one set
+ * of textures reads as cyan in the Boot Sector and red in the Kernel Core.
+ */
+
+function drawCircuitBlock(ctx: Ctx): void {
+  ctx.fillStyle = '#222934';
   ctx.fillRect(0, 0, 32, 32);
+  ctx.fillStyle = '#2d3542';
+  ctx.fillRect(1, 1, 30, 30);
 
-  // subtle banding so large ground masses do not look flat
-  ctx.fillStyle = 'rgba(0, 0, 0, 0.10)';
-  ctx.fillRect(0, 22, 32, 10);
-
-  const rand = seededRandom(7);
-  ctx.fillStyle = 'rgba(0, 0, 0, 0.16)';
-  for (let i = 0; i < 9; i++) {
-    ctx.fillRect(Math.floor(rand() * 28), 10 + Math.floor(rand() * 20), 3, 2);
-  }
-  ctx.fillStyle = 'rgba(255, 255, 255, 0.08)';
-  for (let i = 0; i < 5; i++) {
-    ctx.fillRect(Math.floor(rand() * 28), 4 + Math.floor(rand() * 16), 2, 2);
-  }
-
-  ctx.strokeStyle = 'rgba(0, 0, 0, 0.25)';
+  // traces
+  const rand = seededRandom(11);
+  ctx.strokeStyle = '#6c7786';
   ctx.lineWidth = 1;
+  for (let i = 0; i < 3; i++) {
+    const y = 6 + Math.floor(rand() * 20) + 0.5;
+    const x0 = Math.floor(rand() * 10);
+    const x1 = 14 + Math.floor(rand() * 16);
+    ctx.beginPath();
+    ctx.moveTo(x0, y);
+    ctx.lineTo(x1, y);
+    ctx.lineTo(x1 + 4, y + (rand() < 0.5 ? -4 : 4));
+    ctx.stroke();
+    ctx.fillStyle = '#9aa4b1';
+    ctx.fillRect(x1 + 3, y + (y > 16 ? 3 : -5), 2, 2);
+  }
+
+  // corner rivets
+  ctx.fillStyle = '#3b4450';
+  [2, 28].forEach((x) => [2, 28].forEach((y) => ctx.fillRect(x, y, 2, 2)));
+
+  ctx.strokeStyle = 'rgba(0, 0, 0, 0.6)';
   ctx.strokeRect(0.5, 0.5, 31, 31);
 }
 
-function drawGrassTop(ctx: Ctx): void {
-  drawDirt(ctx);
-
-  ctx.fillStyle = '#4fae56';
-  ctx.fillRect(0, 0, 32, 9);
-  ctx.fillStyle = '#6fd272';
-  ctx.fillRect(0, 0, 32, 4);
-  ctx.fillStyle = 'rgba(0, 0, 0, 0.12)';
-  ctx.fillRect(0, 9, 32, 2);
-
-  // little blades poking down into the dirt
-  ctx.fillStyle = '#4fae56';
-  for (let i = 0; i < 4; i++) {
-    const x = 3 + i * 8;
-    ctx.fillRect(x, 9, 3, 3);
-    ctx.fillRect(x + 1, 12, 1, 2);
-  }
+function drawCircuitTop(ctx: Ctx): void {
+  drawCircuitBlock(ctx);
+  // neon top edge: this is what the theme tint turns into a glowing rim
+  ctx.fillStyle = '#ffffff';
+  ctx.fillRect(0, 0, 32, 3);
+  ctx.fillStyle = '#b9c3cf';
+  ctx.fillRect(0, 3, 32, 1);
+  ctx.fillStyle = 'rgba(255, 255, 255, 0.25)';
+  ctx.fillRect(0, 4, 32, 2);
+  // pin notches
+  ctx.fillStyle = '#222934';
+  for (let x = 3; x < 32; x += 8) ctx.fillRect(x, 1, 2, 1);
 }
 
 function drawOneway(ctx: Ctx): void {
   ctx.clearRect(0, 0, 32, 32);
-  ctx.fillStyle = '#c98a4b';
-  ctx.fillRect(0, 6, 32, 8);
-  ctx.fillStyle = '#e8ab63';
-  ctx.fillRect(0, 6, 32, 3);
-  ctx.fillStyle = 'rgba(0, 0, 0, 0.18)';
-  ctx.fillRect(0, 12, 32, 2);
-  // a hint of support so the platform reads as solid
-  ctx.fillStyle = 'rgba(0, 0, 0, 0.22)';
-  ctx.fillRect(6, 14, 3, 4);
-  ctx.fillRect(23, 14, 3, 4);
+  ctx.fillStyle = '#2f3743';
+  ctx.fillRect(0, 6, 32, 7);
+  ctx.fillStyle = '#ffffff';
+  ctx.fillRect(0, 6, 32, 2);
+  ctx.fillStyle = '#8f99a6';
+  for (let x = 1; x < 32; x += 4) ctx.fillRect(x, 13, 2, 2);
 }
 
 function drawSpike(ctx: Ctx): void {
+  // "error shards": jagged red crystals on a dark socket
   ctx.clearRect(0, 0, 32, 32);
-  ctx.fillStyle = '#3d4450';
-  ctx.fillRect(2, 26, 28, 5);
-  ctx.fillStyle = '#c9d1d9';
-  ctx.strokeStyle = 'rgba(0, 0, 0, 0.35)';
-  ctx.lineWidth = 1;
+  ctx.fillStyle = '#3a0d16';
+  ctx.fillRect(1, 26, 30, 6);
+  ctx.fillStyle = '#ff2d55';
+  ctx.fillRect(1, 26, 30, 1);
+  const heights = [12, 15, 11, 14];
   for (let i = 0; i < 4; i++) {
     const x = 2 + i * 7;
+    const top = heights[i];
+    ctx.fillStyle = '#ff2d55';
     ctx.beginPath();
     ctx.moveTo(x, 26);
-    ctx.lineTo(x + 3.5, 12);
+    ctx.lineTo(x + 3.5, top);
     ctx.lineTo(x + 7, 26);
     ctx.closePath();
     ctx.fill();
-    ctx.stroke();
-  }
-  ctx.fillStyle = 'rgba(255, 255, 255, 0.45)';
-  for (let i = 0; i < 4; i++) {
-    const x = 2 + i * 7;
-    ctx.fillRect(x + 3, 16, 1, 8);
+    ctx.fillStyle = '#ffb3c1';
+    ctx.fillRect(x + 3, top + 4, 1, 26 - top - 6);
   }
 }
 
 function drawSpring(ctx: Ctx): void {
+  // "jump pad": a socket with a bright launch plate and up-chevrons
   ctx.clearRect(0, 0, 32, 32);
-  // base
-  ctx.fillStyle = '#4b5563';
-  ctx.fillRect(3, 27, 26, 5);
-  // coil
-  ctx.strokeStyle = '#f59e0b';
-  ctx.lineWidth = 3;
-  ctx.beginPath();
-  ctx.moveTo(9, 26);
-  ctx.lineTo(23, 23);
-  ctx.lineTo(9, 20);
-  ctx.lineTo(23, 17);
-  ctx.stroke();
-  // top plate
-  ctx.fillStyle = '#ef476f';
-  rounded(ctx, 4, 11, 24, 7, 3);
+  ctx.fillStyle = '#1b2330';
+  ctx.fillRect(3, 25, 26, 7);
+  ctx.fillStyle = '#d4ff3c';
+  rounded(ctx, 4, 19, 24, 5, 2);
   ctx.fill();
-  ctx.fillStyle = '#ff7a99';
-  ctx.fillRect(6, 11, 20, 3);
+  ctx.strokeStyle = '#d4ff3c';
+  ctx.lineWidth = 2;
+  [16, 11].forEach((y) => {
+    ctx.beginPath();
+    ctx.moveTo(10, y + 4);
+    ctx.lineTo(16, y);
+    ctx.lineTo(22, y + 4);
+    ctx.stroke();
+  });
+  ctx.fillStyle = '#7a9a10';
+  ctx.fillRect(6, 27, 20, 2);
 }
 
 function drawPlatform(ctx: Ctx): void {
+  // a floating data slab
   ctx.clearRect(0, 0, 96, 24);
-  ctx.fillStyle = '#b07a3c';
-  rounded(ctx, 0, 2, 96, 18, 5);
+  ctx.fillStyle = '#141b26';
+  rounded(ctx, 0, 2, 96, 18, 4);
   ctx.fill();
-  ctx.fillStyle = '#d79a55';
-  ctx.fillRect(2, 3, 92, 5);
-  ctx.fillStyle = 'rgba(0, 0, 0, 0.25)';
-  ctx.fillRect(2, 17, 92, 3);
-  ctx.fillStyle = '#5d3d1c';
-  [10, 48, 86].forEach((x) => {
-    circle(ctx, x, 11, 2);
-    ctx.fill();
-  });
+  ctx.fillStyle = '#7ef2ff';
+  ctx.fillRect(2, 3, 92, 2);
+  ctx.fillStyle = 'rgba(126, 242, 255, 0.25)';
+  ctx.fillRect(2, 5, 92, 2);
+  ctx.fillStyle = '#7ef2ff';
+  for (let x = 10; x < 90; x += 14) ctx.fillRect(x, 12, 6, 2);
+  ctx.fillStyle = '#ff5a7a';
+  ctx.fillRect(88, 11, 3, 3);
 }
 
 /* ------------------------------------------------------------------- items */
 
 function drawCoin(ctx: Ctx): void {
+  // a "data bit": a hex chip with a 1 on it
   ctx.clearRect(0, 0, 24, 24);
-  circle(ctx, 12, 12, 10);
-  ctx.fillStyle = '#c98a12';
+  const hex = (r: number) => {
+    ctx.beginPath();
+    for (let i = 0; i < 6; i++) {
+      const a = (Math.PI / 3) * i + Math.PI / 6;
+      const px = 12 + Math.cos(a) * r;
+      const py = 12 + Math.sin(a) * r;
+      if (i === 0) ctx.moveTo(px, py);
+      else ctx.lineTo(px, py);
+    }
+    ctx.closePath();
+  };
+  hex(11);
+  ctx.fillStyle = '#ffe14d';
   ctx.fill();
-  circle(ctx, 12, 12, 8);
-  ctx.fillStyle = '#ffd166';
+  hex(8);
+  ctx.fillStyle = '#2a2200';
   ctx.fill();
-  circle(ctx, 12, 12, 5);
-  ctx.fillStyle = '#f2b632';
-  ctx.fill();
-  ctx.fillStyle = '#fff3c4';
-  ctx.beginPath();
-  ctx.arc(9, 8, 3, Math.PI * 0.9, Math.PI * 1.7);
-  ctx.strokeStyle = '#fff3c4';
-  ctx.lineWidth = 2;
-  ctx.stroke();
-  ctx.fillStyle = '#b8790a';
-  ctx.fillRect(11, 7, 2, 10);
+  ctx.fillStyle = '#ffe14d';
+  ctx.fillRect(11, 7, 3, 10);
+  ctx.fillRect(9, 8, 2, 2);
+  ctx.fillRect(9, 16, 7, 2);
 }
 
 function drawGoal(ctx: Ctx): void {
+  // the exit port: two rails with an upward beam between them
   ctx.clearRect(0, 0, 32, 96);
-  // pole
-  ctx.fillStyle = '#b9c2cc';
-  ctx.fillRect(13, 6, 6, 90);
-  ctx.fillStyle = '#e8eef4';
-  ctx.fillRect(13, 6, 2, 90);
-  // ball on top
-  circle(ctx, 16, 6, 4);
-  ctx.fillStyle = '#ffd166';
-  ctx.fill();
-  // flag
-  ctx.fillStyle = '#ef476f';
-  ctx.beginPath();
-  ctx.moveTo(19, 10);
-  ctx.lineTo(31, 18);
-  ctx.lineTo(19, 26);
-  ctx.closePath();
-  ctx.fill();
-  ctx.fillStyle = '#ff8ba5';
-  ctx.beginPath();
-  ctx.moveTo(19, 10);
-  ctx.lineTo(26, 14);
-  ctx.lineTo(19, 18);
-  ctx.closePath();
-  ctx.fill();
+  const beam = ctx.createLinearGradient(0, 0, 0, 96);
+  beam.addColorStop(0, 'rgba(126, 242, 255, 0.05)');
+  beam.addColorStop(1, 'rgba(126, 242, 255, 0.55)');
+  ctx.fillStyle = beam;
+  ctx.fillRect(8, 6, 16, 88);
+
+  ctx.strokeStyle = '#ffffff';
+  ctx.lineWidth = 2;
+  for (let y = 20; y < 90; y += 18) {
+    ctx.beginPath();
+    ctx.moveTo(11, y + 5);
+    ctx.lineTo(16, y);
+    ctx.lineTo(21, y + 5);
+    ctx.stroke();
+  }
+
+  ctx.fillStyle = '#1b2330';
+  ctx.fillRect(3, 4, 5, 92);
+  ctx.fillRect(24, 4, 5, 92);
+  ctx.fillStyle = '#7ef2ff';
+  ctx.fillRect(6, 4, 2, 92);
+  ctx.fillRect(24, 4, 2, 92);
+  ctx.fillStyle = '#e8f0f8';
+  ctx.fillRect(2, 0, 28, 5);
+  ctx.fillStyle = '#7ef2ff';
+  ctx.fillRect(13, 1, 6, 3);
 }
 
 function drawNpc(ctx: Ctx): void {
+  // a friendly process: a little monitor on legs
   ctx.clearRect(0, 0, 32, 32);
-  // antenna
-  ctx.strokeStyle = '#9fb4cc';
-  ctx.lineWidth = 2;
-  ctx.beginPath();
-  ctx.moveTo(16, 7);
-  ctx.lineTo(16, 3);
-  ctx.stroke();
-  circle(ctx, 16, 3, 2);
-  ctx.fillStyle = '#ffd166';
+  ctx.fillStyle = '#c9d4e0';
+  rounded(ctx, 5, 5, 22, 17, 3);
   ctx.fill();
-  // body
-  ctx.fillStyle = '#5aa9f2';
-  rounded(ctx, 7, 7, 18, 20, 7);
+  ctx.fillStyle = '#0b1a14';
+  rounded(ctx, 7, 7, 18, 12, 2);
   ctx.fill();
-  ctx.fillStyle = '#8ac6ff';
-  rounded(ctx, 9, 8, 14, 8, 5);
+  // face
+  ctx.fillStyle = '#5bff9c';
+  ctx.fillRect(11, 11, 2, 2);
+  ctx.fillRect(19, 11, 2, 2);
+  ctx.fillRect(12, 15, 8, 1);
+  ctx.fillStyle = 'rgba(91, 255, 156, 0.18)';
+  ctx.fillRect(7, 9, 18, 1);
+  ctx.fillRect(7, 13, 18, 1);
+  // stand + feet
+  ctx.fillStyle = '#7d8896';
+  ctx.fillRect(14, 22, 4, 4);
+  ctx.fillStyle = '#2a3140';
+  rounded(ctx, 8, 26, 7, 4, 2);
   ctx.fill();
-  // visor
-  ctx.fillStyle = '#122030';
-  rounded(ctx, 9, 14, 14, 7, 3);
-  ctx.fill();
-  ctx.fillStyle = '#7ef2d0';
-  circle(ctx, 13, 17, 1.6);
-  ctx.fill();
-  circle(ctx, 19, 17, 1.6);
-  ctx.fill();
-  // feet
-  ctx.fillStyle = '#2f5f8f';
-  rounded(ctx, 8, 26, 6, 4, 2);
-  ctx.fill();
-  rounded(ctx, 18, 26, 6, 4, 2);
+  rounded(ctx, 17, 26, 7, 4, 2);
   ctx.fill();
 }
 
 function drawWalker(ctx: Ctx): void {
-  // two 32×32 frames side by side
+  // a "bug": a red beetle with twitching legs (two 32×32 frames)
   ctx.clearRect(0, 0, 64, 32);
-  const frame = (ox: number, squash: number, footShift: number) => {
-    const h = 18 + squash;
-    const top = 30 - h;
-    ctx.fillStyle = '#8f5cf7';
-    rounded(ctx, ox + 6, top, 20, h, 8);
+  const frame = (ox: number, step: number) => {
+    // legs
+    ctx.strokeStyle = '#5a0f22';
+    ctx.lineWidth = 2;
+    [9, 16, 23].forEach((lx, i) => {
+      const kick = (i + step) % 2 === 0 ? 2 : -1;
+      ctx.beginPath();
+      ctx.moveTo(ox + lx, 24);
+      ctx.lineTo(ox + lx - 2 + kick, 30);
+      ctx.stroke();
+    });
+    // shell
+    ctx.fillStyle = '#ff3d6e';
+    rounded(ctx, ox + 5, 10, 22, 16, 8);
     ctx.fill();
-    ctx.fillStyle = '#b58bff';
-    rounded(ctx, ox + 8, top + 2, 16, 7, 5);
+    ctx.fillStyle = '#ff8aa6';
+    rounded(ctx, ox + 8, 11, 16, 5, 3);
     ctx.fill();
-
-    // eyes
+    ctx.fillStyle = '#5a0f22';
+    ctx.fillRect(ox + 15, 12, 2, 13);
+    // glitch pixels on the shell
+    ctx.fillStyle = '#38f8ff';
+    ctx.fillRect(ox + 9 + step * 2, 19, 2, 2);
+    ctx.fillRect(ox + 21 - step * 2, 21, 2, 1);
+    // head + eyes
+    ctx.fillStyle = '#2b0a14';
+    rounded(ctx, ox + 3, 15, 8, 8, 3);
+    ctx.fill();
     ctx.fillStyle = '#ffffff';
-    circle(ctx, ox + 12, top + 8, 3);
-    ctx.fill();
-    circle(ctx, ox + 20, top + 8, 3);
-    ctx.fill();
-    ctx.fillStyle = '#241a12';
-    circle(ctx, ox + 12.8, top + 8.4, 1.4);
-    ctx.fill();
-    circle(ctx, ox + 20.8, top + 8.4, 1.4);
-    ctx.fill();
-
-    // feet
-    ctx.fillStyle = '#4a2f99';
-    rounded(ctx, ox + 7 + footShift, 27, 7, 4, 2);
-    ctx.fill();
-    rounded(ctx, ox + 18 - footShift, 27, 7, 4, 2);
-    ctx.fill();
+    ctx.fillRect(ox + 4, 17, 2, 2);
+    ctx.fillRect(ox + 7, 17, 2, 2);
+    // antennae
+    ctx.strokeStyle = '#ff3d6e';
+    ctx.lineWidth = 1;
+    ctx.beginPath();
+    ctx.moveTo(ox + 5, 15);
+    ctx.lineTo(ox + 2, 9 + step);
+    ctx.moveTo(ox + 8, 15);
+    ctx.lineTo(ox + 8, 8 + step);
+    ctx.stroke();
   };
-  frame(0, 0, 1);
-  frame(32, 2, -1);
+  frame(0, 0);
+  frame(32, 1);
 }
 
+/**
+ * Patch, the debugger bot. Eight 32×32 frames:
+ *   0 idle | 1 2 3 4 run | 5 jump | 6 fall | 7 hurt
+ */
 function drawHero(ctx: Ctx): void {
-  const ink = '#241a12';
-  const body = '#f7a83c';
-  const bodyDark = '#d9842a';
-  const scarf = '#ef476f';
-  const shoe = '#2c2f3a';
+  const shell = '#e8f0f8';
+  const shellDark = '#9fb0c2';
+  const visor = '#0b1220';
+  const eye = '#38f8ff';
+  const foot = '#2a3140';
 
   const drawFrame = (index: number) => {
     const ox = index * HERO_FRAME_SIZE;
@@ -331,7 +349,6 @@ function drawHero(ctx: Ctx): void {
     let footB = 26;
     let offA = -6;
     let offB = 2;
-
     if (isRun) {
       const swing = [0, 2, 0, -2][phase] ?? 0;
       const lift = [0, 1, 0, 1][phase] ?? 0;
@@ -340,73 +357,75 @@ function drawHero(ctx: Ctx): void {
       footA = 26 - lift;
       footB = 26 - (1 - lift);
     } else if (index === 5) {
-      // jump: feet tucked
       footA = 24;
       footB = 24;
       offA = -5;
       offB = 1;
-    } else if (index === 6) {
-      // fall: feet spread
-      offA = -8;
-      offB = 4;
-    } else if (hurt) {
-      footA = 25;
-      footB = 25;
+    } else if (index === 6 || hurt) {
       offA = -8;
       offB = 4;
     }
 
-    // shoes
-    ctx.fillStyle = shoe;
+    // feet with glowing soles
+    ctx.fillStyle = foot;
     rounded(ctx, ox + 16 + offA, footA, 6, 4, 2);
     ctx.fill();
     rounded(ctx, ox + 16 + offB, footB, 6, 4, 2);
     ctx.fill();
+    ctx.fillStyle = eye;
+    ctx.fillRect(ox + 17 + offA, footA + 3, 4, 1);
+    ctx.fillRect(ox + 17 + offB, footB + 3, 4, 1);
 
-    // body
-    ctx.fillStyle = body;
-    rounded(ctx, ox + 8, 7 + bob, 16, 20, 7);
+    // antenna
+    ctx.strokeStyle = shellDark;
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.moveTo(ox + 16, 8 + bob);
+    ctx.lineTo(ox + 18, 3 + bob);
+    ctx.stroke();
+    ctx.fillStyle = hurt ? '#ff3d6e' : eye;
+    ctx.fillRect(ox + 17, 1 + bob, 3, 3);
+
+    // body shell
+    ctx.fillStyle = shell;
+    rounded(ctx, ox + 8, 7 + bob, 16, 20, 6);
     ctx.fill();
-    ctx.fillStyle = bodyDark;
-    rounded(ctx, ox + 8, 21 + bob, 16, 6, 5);
+    ctx.fillStyle = shellDark;
+    rounded(ctx, ox + 8, 21 + bob, 16, 6, 4);
     ctx.fill();
 
-    // scarf
-    ctx.fillStyle = scarf;
-    rounded(ctx, ox + 8, 16 + bob, 16, 4, 2);
-    ctx.fill();
-    ctx.fillRect(ox + 21, 18 + bob, 5, 3);
-
-    // eyes
-    ctx.fillStyle = '#ffffff';
-    circle(ctx, ox + 13, 12.5 + bob, 2.9);
-    ctx.fill();
-    circle(ctx, ox + 20, 12.5 + bob, 2.9);
+    // visor
+    ctx.fillStyle = visor;
+    rounded(ctx, ox + 10, 10 + bob, 14, 8, 3);
     ctx.fill();
 
     if (hurt) {
-      ctx.strokeStyle = ink;
+      ctx.strokeStyle = '#ff3d6e';
       ctx.lineWidth = 1.4;
-      [13, 20].forEach((x) => {
+      [14, 20].forEach((x) => {
         ctx.beginPath();
-        ctx.moveTo(ox + x - 1.6, 11 + bob);
-        ctx.lineTo(ox + x + 1.6, 14.2 + bob);
-        ctx.moveTo(ox + x + 1.6, 11 + bob);
-        ctx.lineTo(ox + x - 1.6, 14.2 + bob);
+        ctx.moveTo(ox + x - 1.6, 12 + bob);
+        ctx.lineTo(ox + x + 1.6, 16 + bob);
+        ctx.moveTo(ox + x + 1.6, 12 + bob);
+        ctx.lineTo(ox + x - 1.6, 16 + bob);
         ctx.stroke();
       });
     } else {
-      ctx.fillStyle = ink;
-      circle(ctx, ox + 14, 13.2 + bob, 1.3);
-      ctx.fill();
-      circle(ctx, ox + 21, 13.2 + bob, 1.3);
-      ctx.fill();
+      ctx.fillStyle = eye;
+      ctx.fillRect(ox + 13, 12 + bob, 3, 4);
+      ctx.fillRect(ox + 19, 12 + bob, 3, 4);
     }
 
+    // chest LED
+    ctx.fillStyle = hurt ? '#ff3d6e' : '#5bff9c';
+    ctx.fillRect(ox + 15, 20 + bob, 2, 2);
+
     // arms
-    ctx.fillStyle = body;
+    ctx.fillStyle = shellDark;
     if (index === 5) {
-      rounded(ctx, ox + 5, 10 + bob, 4, 8, 2);
+      rounded(ctx, ox + 5, 9 + bob, 4, 8, 2);
+      ctx.fill();
+      rounded(ctx, ox + 23, 15 + bob, 4, 7, 2);
       ctx.fill();
     } else {
       rounded(ctx, ox + 5, 15 + bob, 4, 7, 2);
@@ -416,9 +435,9 @@ function drawHero(ctx: Ctx): void {
     }
 
     // outline
-    ctx.strokeStyle = 'rgba(36, 26, 18, 0.55)';
+    ctx.strokeStyle = 'rgba(11, 18, 32, 0.7)';
     ctx.lineWidth = 1;
-    rounded(ctx, ox + 8, 7 + bob, 16, 20, 7);
+    rounded(ctx, ox + 8, 7 + bob, 16, 20, 6);
     ctx.stroke();
 
     ctx.restore();
@@ -430,8 +449,8 @@ function drawHero(ctx: Ctx): void {
 /* ------------------------------------------------------------------- entry */
 
 export function createGameTextures(scene: Phaser.Scene): void {
-  makeCanvas(scene, TEX.tileDirt, 32, 32, drawDirt);
-  makeCanvas(scene, TEX.tileGrass, 32, 32, drawGrassTop);
+  makeCanvas(scene, TEX.tileDirt, 32, 32, drawCircuitBlock);
+  makeCanvas(scene, TEX.tileGrass, 32, 32, drawCircuitTop);
   makeCanvas(scene, TEX.tileOneway, 32, 32, drawOneway);
   makeCanvas(scene, TEX.spike, 32, 32, drawSpike);
   makeCanvas(scene, TEX.spring, 32, 32, drawSpring);
