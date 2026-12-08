@@ -9,7 +9,7 @@ import type { GameScene } from '@/scenes/GameScene';
 
 const PANEL_W = 640;
 const ROW_H = 38;
-const SHORT_MESSAGE = 'Not enough tokens. Press R to restart';
+const SHORT_MESSAGE = 'Not enough tokens. Press R to restart.';
 
 /**
  * The Patch Terminal window. The game is paused underneath; picking a value
