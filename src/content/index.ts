@@ -2,7 +2,9 @@ import { registerEntity } from '@/core/Registry';
 import { Checkpoint } from '@/entities/Checkpoint';
 import { CmdFragment } from '@/entities/CmdFragment';
 import { Coin } from '@/entities/Coin';
+import { Darkness } from '@/entities/Darkness';
 import { DevComment } from '@/entities/DevComment';
+import { GhostPlatform } from '@/entities/GhostPlatform';
 import { FakeWall } from '@/entities/FakeWall';
 import { HudFall } from '@/entities/HudFall';
 import { Firewall } from '@/entities/Firewall';
@@ -203,3 +205,30 @@ registerEntity('hud.fall', (scene, spec) => {
     Number(spec.landY) * size,
   );
 });
+
+/** Dark except around Patch. `radius` px (hackable); `from`/`to` tile columns. */
+registerEntity('fx.darkness', (scene, spec) => {
+  const size = scene.level.tileSize;
+  const darkness = new Darkness(
+    scene,
+    Number(spec.radius ?? 170),
+    spec.from === undefined ? undefined : Number(spec.from) * size,
+    spec.to === undefined ? undefined : Number(spec.to) * size,
+  );
+  if (typeof spec.id === 'string') scene.hack.addTarget(spec.id, darkness);
+  return darkness;
+});
+
+/** Faint one-way platform; `w` tiles wide, optionally blinking (`onMs`/`offMs`). */
+registerEntity(
+  'platform.ghost',
+  (scene, spec) =>
+    new GhostPlatform(
+      scene,
+      spec.x,
+      spec.y,
+      Number(spec.w ?? 3),
+      Number(spec.onMs ?? 2000),
+      Number(spec.offMs ?? 0),
+    ),
+);

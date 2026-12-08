@@ -162,6 +162,8 @@ with; the others cost code tokens (coins), paid once.
 | `hazard.leak`     | MemoryLeak goo across the whole level. `y` = starting surface row, `speed` px/s, `delayMs`; `id` for terminals. Prop: `speed` |
 | `dev.comment`     | Wall comment that decodes when Patch is near. `text` |
 | `fake.wall`       | Hidden passage. `x,y` top-left tile, `w`, `h` |
+| `fx.darkness`     | Light circle around Patch. `radius` px, optional `from`/`to` tile columns, `id` for terminals. Prop: `radius` |
+| `platform.ghost`  | Faint one-way platform, `w` tiles; `onMs`+`offMs` to blink |
 | `cmd.fragment`    | `command` "noclip"/"secret", `part` index |
 | `hud.fall`        | Passing column `x` drops the level name to tile `landX`,`landY` as a platform |
 
