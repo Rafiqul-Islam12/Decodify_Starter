@@ -1,6 +1,7 @@
 import { registerEntity } from '@/core/Registry';
 import { Checkpoint } from '@/entities/Checkpoint';
 import { Coin } from '@/entities/Coin';
+import { Firewall } from '@/entities/Firewall';
 import { GravityZone } from '@/entities/GravityZone';
 import { Terminal } from '@/entities/Terminal';
 import { ToggleBlock } from '@/entities/ToggleBlock';
@@ -63,6 +64,21 @@ registerEntity('checkpoint', (scene, spec) => new Checkpoint(scene, spec.x, spec
 
 /** Splits into two small copies when stomped. */
 registerEntity('enemy.forkbomb', (scene, spec) => new ForkBomb(scene, spec.x, spec.y));
+
+/** Laser: fixed, blinking (`onMs`/`offMs`) or sweeping. Hackable `enabled`. */
+registerEntity('hazard.firewall', (scene, spec) => {
+  const firewall = new Firewall(scene, spec.x, spec.y, {
+    dir: spec.dir === 'h' ? 'h' : 'v',
+    length: Number(spec.length ?? 4),
+    onMs: Number(spec.onMs ?? 1200),
+    offMs: Number(spec.offMs ?? 0),
+    offsetMs: Number(spec.offsetMs ?? 0),
+    sweep: Number(spec.sweep ?? 0),
+    speed: Number(spec.speed ?? 80),
+  });
+  if (typeof spec.id === 'string') scene.hack.addTarget(spec.id, firewall);
+  return firewall.beam;
+});
 
 /** Patch Terminal: rewrites a property of every object sharing its `target` id. */
 registerEntity('terminal', (scene, spec) => {

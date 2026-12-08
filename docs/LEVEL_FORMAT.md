@@ -156,6 +156,7 @@ with; the others cost code tokens (coins), paid once.
 | `block.toggle` | `id`, `w`, `h`, `solid`. `x,y` = top-left tile. Prop: `solid`        |
 | `zone.gravity` | `id`, `w`, `h`, `gravity` (1 normal, 0.3 floaty, -1 flipped). Prop: `gravity`. Affects the player only |
 | `platform.moving` | add `id` to make it hackable. Prop: `speed` (0 = stopped)          |
+| `hazard.firewall` | Laser. `dir` `"v"`/`"h"`, `length` (tiles); `onMs`+`offMs` to blink (`offMs` 0 = always on), `offsetMs`; `sweep` (tiles) + `speed` to move; `id` for terminals. Prop: `enabled` |
 
 ```json
 { "type": "terminal", "x": 11, "y": 14, "target": "bridge", "prop": "solid",

@@ -306,9 +306,48 @@
       "y": 14
     },
     {
-      "type": "enemy.forkbomb",
-      "x": 101,
-      "y": 14
+      "type": "terminal",
+      "x": 99,
+      "y": 14,
+      "target": "gate",
+      "prop": "enabled",
+      "title": "firewall.rules",
+      "code": "firewall.enabled = {value};",
+      "options": [
+        {
+          "value": true
+        },
+        {
+          "value": false,
+          "cost": 3
+        }
+      ]
+    },
+    {
+      "type": "hazard.firewall",
+      "id": "gate",
+      "x": 105,
+      "y": 2,
+      "dir": "v",
+      "length": 13
+    },
+    {
+      "type": "hazard.firewall",
+      "x": 108,
+      "y": 2,
+      "dir": "v",
+      "length": 13,
+      "onMs": 1100,
+      "offMs": 1500
+    },
+    {
+      "type": "hazard.firewall",
+      "x": 111,
+      "y": 9,
+      "dir": "h",
+      "length": 3,
+      "sweep": 5,
+      "speed": 70
     },
     {
       "type": "goal",

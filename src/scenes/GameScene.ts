@@ -33,6 +33,8 @@ export interface WorldGroups {
   checkpoints: Phaser.Physics.Arcade.StaticGroup;
   /** Hackable data blocks (bridges, doors). */
   blocks: Phaser.Physics.Arcade.StaticGroup;
+  /** Live firewall beams. */
+  lasers: Phaser.Physics.Arcade.Group;
 }
 
 interface GameSceneData {
@@ -56,6 +58,8 @@ export class GameScene extends Phaser.Scene {
 
   private finished = false;
   private dying = false;
+  /** Per-frame callbacks from entities that are not self-updating sprites. */
+  private tickers: Array<(delta: number) => void> = [];
   /** Set by the last save terminal touched; undefined means "restart the level". */
   private respawnPoint?: { x: number; y: number };
   private tuning?: TuningPanel;
@@ -100,7 +104,9 @@ export class GameScene extends Phaser.Scene {
       platforms: this.physics.add.group({ allowGravity: false }),
       checkpoints: this.physics.add.staticGroup(),
       blocks: this.physics.add.staticGroup(),
+      lasers: this.physics.add.group({ allowGravity: false }),
     };
+    this.tickers = [];
     this.hack = new HackSystem(this);
     this.respawnPoint = undefined;
 
@@ -152,6 +158,7 @@ export class GameScene extends Phaser.Scene {
 
     if (this.finished || this.dying) return;
 
+    for (const tick of this.tickers) tick(delta);
     this.hack.update(delta);
     this.player.update(time, delta);
     this.carryRiders();
@@ -159,6 +166,11 @@ export class GameScene extends Phaser.Scene {
     // Fell out of the map: downward normally, upward when gravity is flipped.
     const fellUp = this.player.gravityDir < 0 && this.player.y < -160;
     if (this.player.y > this.level.heightPx + 120 || fellUp) this.killPlayer();
+  }
+
+  /** Register an entity's per-frame update. Cleared when the level rebuilds. */
+  addTicker(tick: (delta: number) => void): void {
+    this.tickers.push(tick);
   }
 
   /* ------------------------------------------------------------- setup */
@@ -197,6 +209,10 @@ export class GameScene extends Phaser.Scene {
     });
 
     this.physics.add.overlap(this.player, this.groups.hazards, () => {
+      this.killPlayer();
+    });
+
+    this.physics.add.overlap(this.player, this.groups.lasers, () => {
       this.killPlayer();
     });
 
