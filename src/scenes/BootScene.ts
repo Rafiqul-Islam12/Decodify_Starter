@@ -7,6 +7,8 @@ import { createBackground } from '@/core/background';
 import { createGameTextures } from '@/core/textures';
 import { PLAYER_SPEC } from '@/content/player';
 import { save } from '@/systems/SaveManager';
+import { bus } from '@/core/EventBus';
+import { glitchIn } from '@/core/fx';
 
 /**
  * Boot: build the generated art and restore tuning, then move on.
@@ -74,6 +76,15 @@ export class PreloadScene extends Phaser.Scene {
   }
 }
 
+const TAGLINE = 'Hack the game. Repair the kernel.';
+const FOOTER = `${TAGLINE}   ·   R resets saved progress`;
+const BOOT_TEXT = [
+  'BIOS v0.9 ......... ok',
+  'mount /dev/kernel . CORRUPTED (12%)',
+  'load echo.proc .... ok, sarcastic',
+  'spawn patch.exe ... ready',
+];
+
 export class TitleScene extends Phaser.Scene {
   private resetArmed = false;
   private footer!: Phaser.GameObjects.Text;
@@ -88,17 +99,51 @@ export class TitleScene extends Phaser.Scene {
 
     const centerX = GAME.WIDTH / 2;
 
-    this.add
-      .text(centerX, 150, 'DECODIFY', {
-        fontFamily: GAME.FONT,
-        fontSize: '72px',
-        fontStyle: 'bold',
-        color: '#ffffff',
-        stroke: '#1b2430',
-        strokeThickness: 10,
-      })
-      .setOrigin(0.5)
-      .setShadow(0, 6, '#00000055', 12);
+    // Boot log, typed out in the corner (skippable: ENTER works at once).
+    const boot = this.add.text(24, 22, '', {
+      fontFamily: GAME.MONO,
+      fontSize: '12px',
+      color: '#5bff9c',
+      lineSpacing: 3,
+    });
+    const full = BOOT_TEXT.join('\n');
+    let typed = 0;
+    this.time.addEvent({
+      delay: 14,
+      repeat: full.length - 1,
+      callback: () => {
+        typed += 1;
+        boot.setText(full.slice(0, typed) + (typed < full.length ? '▌' : ''));
+      },
+    });
+
+    // The logo: the name stays "DECODIFY"; two colour ghosts and the odd
+    // torn slice make it look subtly corrupted.
+    const logoStyle = {
+      fontFamily: GAME.FONT,
+      fontSize: '72px',
+      fontStyle: 'bold',
+      color: '#ffffff',
+      stroke: '#1b2430',
+      strokeThickness: 10,
+    };
+    const ghostA = this.add.text(centerX, 150, 'DECODIFY', { ...logoStyle, color: '#38f8ff', stroke: '#38f8ff' })
+      .setOrigin(0.5).setAlpha(0).setBlendMode(Phaser.BlendModes.ADD);
+    const ghostB = this.add.text(centerX, 150, 'DECODIFY', { ...logoStyle, color: '#ff3d9e', stroke: '#ff3d9e' })
+      .setOrigin(0.5).setAlpha(0).setBlendMode(Phaser.BlendModes.ADD);
+    const logo = this.add.text(centerX, 150, 'DECODIFY', logoStyle).setOrigin(0.5).setShadow(0, 6, '#00000055', 12);
+    this.time.addEvent({
+      delay: 90,
+      loop: true,
+      callback: () => {
+        const burst = Math.random() < 0.08;
+        const jitter = burst ? 6 : 1.5;
+        ghostA.setPosition(centerX - jitter, 150 + (burst ? -2 : 0)).setAlpha(burst ? 0.55 : 0.18);
+        ghostB.setPosition(centerX + jitter, 150 + (burst ? 2 : 0)).setAlpha(burst ? 0.55 : 0.18);
+        logo.setX(centerX + (burst ? Phaser.Math.Between(-3, 3) : 0));
+        if (burst) bus.emit('sfx', { name: 'denied' });
+      },
+    });
 
     this.add
       .text(centerX, 214, 'The Corrupted Kernel', {
@@ -119,7 +164,7 @@ export class TitleScene extends Phaser.Scene {
       ease: 'Sine.easeInOut',
     });
 
-    this.add
+    const prompt = this.add
       .text(centerX, 392, 'Press ENTER or tap to play', {
         fontFamily: GAME.FONT,
         fontSize: '24px',
@@ -127,14 +172,15 @@ export class TitleScene extends Phaser.Scene {
       })
       .setOrigin(0.5)
       .setShadow(0, 3, '#00000066', 6);
+    this.tweens.add({ targets: prompt, alpha: 0.55, duration: 700, yoyo: true, repeat: -1 });
 
     this.add
       .text(
         centerX,
-        444,
+        446,
         [
-          'A / D or ← →  move     SPACE  jump     SHIFT  glitch dash     X  rewind',
-          'ESC  pause     ~  tuning     M  mute     C  CRT scanlines',
+          'A / D or ← →  move     SPACE  jump     SHIFT  glitch dash     X  rewind     E  hack terminal',
+          'H  ask ECHO for a hint     ESC  pause     ~  tuning     M  mute     C  CRT scanlines',
         ].join('\n'),
         {
           fontFamily: GAME.MONO,
@@ -147,7 +193,7 @@ export class TitleScene extends Phaser.Scene {
       .setOrigin(0.5);
 
     this.footer = this.add
-      .text(centerX, GAME.HEIGHT - 28, 'Workshop build 0.1   ·   R resets saved progress', {
+      .text(centerX, GAME.HEIGHT - 28, FOOTER, {
         fontFamily: GAME.MONO,
         fontSize: '12px',
         color: '#c9d6e8',
@@ -158,6 +204,7 @@ export class TitleScene extends Phaser.Scene {
     this.input.keyboard?.on('keydown-SPACE', () => this.play());
     this.input.once('pointerdown', () => this.play());
     this.input.keyboard?.on('keydown-R', () => this.resetProgress());
+    glitchIn(this);
   }
 
   private play(): void {
@@ -170,7 +217,7 @@ export class TitleScene extends Phaser.Scene {
       this.footer.setText('Press R again to erase saved progress').setColor('#ffb4b4');
       this.time.delayedCall(2500, () => {
         this.resetArmed = false;
-        this.footer.setText('Workshop build 0.1   ·   R resets saved progress').setColor('#c9d6e8');
+        this.footer.setText(FOOTER).setColor('#c9d6e8');
       });
       return;
     }

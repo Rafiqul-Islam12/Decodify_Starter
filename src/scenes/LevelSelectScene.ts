@@ -1,201 +1,204 @@
 import Phaser from 'phaser';
+import { formatTime } from '@/ai/echo';
+import { dailySeed } from '@/ai/rng';
 import { GAME, SCENES } from '@/config/game';
 import { resolveTheme } from '@/config/theme';
 import { createBackground } from '@/core/background';
-import { SECRET_LEVEL, WORLDS, type World } from '@/levels/worlds';
+import { glitchIn, glitchOut } from '@/core/fx';
+import { SECRET_LEVEL, WORLDS } from '@/levels/worlds';
 import { save } from '@/systems/SaveManager';
 import { gameState } from '@/systems/GameState';
 import type { LevelDef } from '@/types';
 
-interface Card {
-  level: LevelDef;
-  container: Phaser.GameObjects.Container;
-  frame: Phaser.GameObjects.Rectangle;
+interface Entry {
+  kind: 'level' | 'sector' | 'secret';
+  level?: LevelDef;
+  label: string;
   locked: boolean;
+  row: Phaser.GameObjects.Text;
+}
+
+const LEFT = 56;
+const TOP = 118;
+const ROW_H = 30;
+
+function fileName(level: LevelDef, index: number): string {
+  const slug = level.name
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, '_')
+    .replace(/^_|_$/g, '');
+  return `${String(index + 1).padStart(2, '0')}_${slug}.sys`;
 }
 
 /**
- * Level select. Shows every level in the world, greys out locked ones, and
- * starts the chosen level. Progression is read from the save file.
+ * Level select as a file tree: every layer is a file, locked ones say so,
+ * best times and ranks sit next to them. The Corrupted Sector (generated) and
+ * the secret branch live at the bottom. U unlocks everything (judges).
  */
 export class LevelSelectScene extends Phaser.Scene {
-  private cards: Card[] = [];
+  private entries: Entry[] = [];
   private selected = 0;
+  private detail!: Phaser.GameObjects.Text;
+  private notice!: Phaser.GameObjects.Text;
 
   constructor() {
     super(SCENES.LEVEL_SELECT);
   }
 
   create(): void {
-    const theme = resolveTheme('boot');
-    createBackground(this, theme, GAME.WIDTH);
+    this.entries = [];
+    createBackground(this, resolveTheme('boot'), GAME.WIDTH);
+    this.add.rectangle(24, 24, GAME.WIDTH - 48, GAME.HEIGHT - 48, 0x050d16, 0.9).setOrigin(0).setStrokeStyle(1, 0x38f8ff, 0.5);
+    this.add.rectangle(24, 24, GAME.WIDTH - 48, 26, 0x0e2a3c, 1).setOrigin(0);
+    this.mono(38, 37, 'patch@decodify: ~/kernel — level select', 13, '#9ff6ff').setOrigin(0, 0.5);
+    this.mono(GAME.WIDTH - 38, 37, 'The Corrupted Kernel', 13, '#ffd166').setOrigin(1, 0.5);
+    this.mono(LEFT - 8, 74, '$ tree --best /kernel', 14, '#7ef2d0');
+    this.mono(LEFT - 8, 96, '/kernel', 14, '#dbe7ff');
 
-    this.add
-      .text(GAME.WIDTH / 2, 64, 'The Corrupted Kernel', {
-        fontFamily: GAME.FONT,
-        fontSize: '42px',
-        fontStyle: 'bold',
-        color: '#ffffff',
-        stroke: '#1b2430',
-        strokeThickness: 8,
-      })
-      .setOrigin(0.5);
+    const levels = WORLDS.flatMap((world) => world.levels);
+    levels.forEach((level, i) => {
+      const locked = !save.isUnlocked(level.id);
+      this.addEntry('level', fileName(level, i), locked, level);
+    });
+    this.addEntry('sector', 'corrupted_sector/', false);
+    const secretUnlocked = save.isUnlocked(SECRET_LEVEL.id);
+    this.addEntry('secret', secretUnlocked ? '.dev_null (secret branch)' : '.??????', !secretUnlocked, SECRET_LEVEL);
 
-    this.add
-      .text(GAME.WIDTH / 2, 106, 'Repair a system layer to unlock the next one', {
-        fontFamily: GAME.FONT,
-        fontSize: '16px',
-        color: '#e6f0ff',
-      })
-      .setOrigin(0.5);
+    this.detail = this.mono(GAME.WIDTH / 2 + 110, TOP, '', 13, '#dbe7ff')
+      .setWordWrapWidth(GAME.WIDTH / 2 - 170)
+      .setLineSpacing(5);
+    this.notice = this.mono(LEFT - 8, TOP + this.entries.length * ROW_H + 14, '', 12, '#ffd166');
 
-    let worldIndex = 0;
-    for (const world of WORLDS) {
-      this.add
-        .text(GAME.WIDTH / 2, 168 + worldIndex * 210, `World ${world.id}: system layers`, {
-          fontFamily: GAME.MONO,
-          fontSize: '14px',
-          color: '#ffe9a8',
-        })
-        .setOrigin(0.5);
-
-      world.levels.forEach((level, localIndex) => {
-        this.createCard(world, level, localIndex, 168 + worldIndex * 210 + 108);
-      });
-      worldIndex += 1;
-    }
-
-    if (save.isUnlocked(SECRET_LEVEL.id)) {
-      const secret: World = { id: 0, name: 'secret', levels: [SECRET_LEVEL] };
-      this.createCard(secret, SECRET_LEVEL, 0, 428, 0.7);
-    }
-
-    this.add
-      .text(
-        GAME.WIDTH / 2,
-        GAME.HEIGHT - 34,
-        '← →  select        ENTER  play        1-9  quick play        U  unlock all        ESC  back',
-        { fontFamily: GAME.MONO, fontSize: '13px', color: '#dbe7ff' },
-      )
-      .setOrigin(0.5);
+    this.mono(
+      GAME.WIDTH / 2,
+      GAME.HEIGHT - 44,
+      '↑ ↓ select    ENTER play    1-9 quick play    U unlock all    ESC back',
+      13,
+      '#dbe7ff',
+    ).setOrigin(0.5);
 
     this.select(0);
 
-    this.input.keyboard?.on('keydown-LEFT', () => this.move(-1));
-    this.input.keyboard?.on('keydown-RIGHT', () => this.move(1));
-    this.input.keyboard?.on('keydown-ENTER', () => this.startSelected());
-    this.input.keyboard?.on('keydown-SPACE', () => this.startSelected());
-    this.input.keyboard?.on('keydown-U', () => {
-      save.unlockAll([...WORLDS.flatMap((w) => w.levels.map((l) => l.id)), SECRET_LEVEL.id]);
+    const keys = this.input.keyboard;
+    keys?.on('keydown-UP', () => this.select(this.selected - 1));
+    keys?.on('keydown-DOWN', () => this.select(this.selected + 1));
+    keys?.on('keydown-LEFT', () => this.select(this.selected - 1));
+    keys?.on('keydown-RIGHT', () => this.select(this.selected + 1));
+    keys?.on('keydown-W', () => this.select(this.selected - 1));
+    keys?.on('keydown-S', () => this.select(this.selected + 1));
+    keys?.on('keydown-ENTER', () => this.startSelected());
+    keys?.on('keydown-SPACE', () => this.startSelected());
+    keys?.on('keydown-U', () => {
+      save.unlockAll([...levels.map((l) => l.id), SECRET_LEVEL.id]);
       this.scene.restart();
     });
-    this.input.keyboard?.on('keydown-ESC', () => this.scene.start(SCENES.TITLE));
-    this.input.keyboard?.on('keydown', (event: KeyboardEvent) => {
+    keys?.on('keydown-ESC', () => glitchOut(this, () => this.scene.start(SCENES.TITLE)));
+    keys?.on('keydown', (event: KeyboardEvent) => {
       const match = /^Digit([1-9])$/.exec(event.code);
       if (!match) return;
       const index = Number(match[1]) - 1;
-      if (index < this.cards.length) {
+      if (index < this.entries.length) {
         this.select(index);
         this.startSelected();
       }
     });
+    glitchIn(this);
   }
 
-  private createCard(
-    world: World,
-    level: LevelDef,
-    localIndex: number,
-    y: number,
-    shrink = 1,
-  ): void {
-    const unlocked = save.isUnlocked(level.id);
-    const width = 230;
-    const height = 168;
-    const gap = 34;
-    const total = world.levels.length * width + (world.levels.length - 1) * gap;
-    const fit = Math.min(1, (GAME.WIDTH - 32) / total);
-    const x = GAME.WIDTH / 2 + (localIndex * (width + gap) - total / 2 + width / 2) * fit;
+  private mono(x: number, y: number, text: string, size: number, color: string): Phaser.GameObjects.Text {
+    return this.add.text(x, y, text, { fontFamily: GAME.MONO, fontSize: `${size}px`, color });
+  }
 
-    const frame = this.add.rectangle(0, 0, width, height, 0x16202e, 0.92).setOrigin(0.5);
-    frame.setStrokeStyle(2, 0xffffff, 0.2);
-
-    const number = this.add
-      .text(0, -height / 2 + 8, level.id, {
-        fontFamily: GAME.MONO,
-        fontSize: '13px',
-        color: '#9fb4cc',
-      })
-      .setOrigin(0.5, 0);
-
-    const name = this.add
-      .text(0, -22, level.name, {
-        fontFamily: GAME.FONT,
-        fontSize: '22px',
-        color: unlocked ? '#ffffff' : '#7d8ea6',
-        align: 'center',
-        wordWrap: { width: width - 30 },
-      })
-      .setOrigin(0.5);
-
-    const best = save.bestFor(level.id);
-    const stats = this.add
-      .text(0, 34, best ? `best  ${best.coins} tokens · ${best.score} pts` : 'not played yet', {
-        fontFamily: GAME.MONO,
-        fontSize: '12px',
-        color: '#b9c9dd',
-        align: 'center',
-      })
-      .setOrigin(0.5);
-
-    const badge = this.add
-      .text(0, height / 2 - 26, unlocked ? 'PLAY' : 'LOCKED', {
-        fontFamily: GAME.FONT,
-        fontSize: '14px',
-        fontStyle: 'bold',
-        color: unlocked ? '#7ef2d0' : '#c98a8a',
-      })
-      .setOrigin(0.5);
-
-    const container = this.add.container(x, y, [frame, number, name, stats, badge]);
-    container.setSize(width, height);
-    container.setScale(fit * shrink);
-    if (level === SECRET_LEVEL) number.setColor('#ffd700');
-    container.setInteractive({ useHandCursor: true });
-
-    const cardIndex = this.cards.length;
-    container.on('pointerover', () => this.select(cardIndex));
-    container.on('pointerdown', () => {
-      this.select(cardIndex);
+  private addEntry(kind: Entry['kind'], label: string, locked: boolean, level?: LevelDef): void {
+    const index = this.entries.length;
+    const row = this.mono(LEFT, TOP + index * ROW_H, '', 15, '#dbe7ff')
+      .setPadding(6, 4, 6, 4)
+      .setFixedSize(GAME.WIDTH / 2 + 30, ROW_H - 4)
+      .setInteractive({ useHandCursor: true });
+    row.on('pointerover', () => this.select(index));
+    row.on('pointerdown', () => {
+      this.select(index);
       this.startSelected();
     });
+    this.entries.push({ kind, level, label, locked, row });
+  }
 
-    this.cards.push({ level, container, frame, locked: !unlocked });
+  private rowText(entry: Entry, index: number): string {
+    const last = index === this.entries.length - 1;
+    const branch = last ? '└──' : '├──';
+    const best = entry.level ? save.bestFor(entry.level.id) : undefined;
+    let status: string;
+    if (entry.kind === 'sector') status = '[ GEN ]';
+    else if (entry.locked) status = '[LOCK ]';
+    else if (best) status = '[ OK  ]';
+    else status = '[ NEW ]';
+    const time = best?.timeMs !== undefined ? formatTime(best.timeMs) : '';
+    const rank = best?.rank ?? '';
+    return `${branch} ${entry.label.padEnd(26)} ${status} ${time.padStart(8)} ${rank}`;
   }
 
   private select(index: number): void {
-    if (this.cards.length === 0) return;
-    this.selected = (index + this.cards.length) % this.cards.length;
-    this.cards.forEach((card, i) => {
+    if (this.entries.length === 0) return;
+    this.selected = (index + this.entries.length) % this.entries.length;
+    this.entries.forEach((entry, i) => {
       const active = i === this.selected;
-      card.frame.setStrokeStyle(active ? 3 : 2, active ? 0xffd166 : 0xffffff, active ? 0.95 : 0.2);
-      card.frame.setFillStyle(active ? 0x1f2d40 : 0x16202e, 0.94);
+      const colour =
+        entry.kind === 'secret' ? '#ffd700' : entry.kind === 'sector' ? '#ff7ac6' : entry.locked ? '#5d6f85' : '#dbe7ff';
+      entry.row
+        .setText(`${active ? '>' : ' '}${this.rowText(entry, i)}`)
+        .setColor(colour)
+        .setBackgroundColor(active ? '#12435c' : '#00000000');
     });
+    this.detail?.setText(this.describe(this.entries[this.selected]));
   }
 
-  private move(delta: number): void {
-    this.select(this.selected + delta);
+  private describe(entry: Entry): string {
+    if (entry.kind === 'sector') {
+      return [
+        'CORRUPTED SECTOR  (bonus)',
+        '',
+        'A level that did not exist a second ago.',
+        'ECHO asks the model to design one; every',
+        'reply is validated and jump-checked.',
+        'Offline? A seeded generator builds one',
+        `instead. Today's seed: ${dailySeed()}.`,
+      ].join('\n');
+    }
+    const level = entry.level!;
+    if (entry.locked) {
+      return entry.kind === 'secret'
+        ? ['??????', '', 'Some branches are never meant to ship.', 'Collect three gold words:', '  git · checkout · secret'].join('\n')
+        : [level.name.toUpperCase(), '', 'LOCKED: repair the previous layer.', '', '(judges: press U to unlock all)'].join('\n');
+    }
+    const best = save.bestFor(level.id);
+    return [
+      `${level.name.toUpperCase()}   ${level.id}`,
+      '',
+      level.hint ?? '',
+      '',
+      `par         ${level.par ?? 60}s`,
+      `best time   ${best?.timeMs !== undefined ? formatTime(best.timeMs) : '--:--.-'}`,
+      `best rank   ${best?.rank ?? '-'}`,
+      `best        ${best ? `${best.coins} tokens · ${best.score} pts` : 'not played yet'}`,
+    ].join('\n');
   }
 
   private startSelected(): void {
-    const card = this.cards[this.selected];
-    if (!card) return;
-
-    if (card.locked) {
+    const entry = this.entries[this.selected];
+    if (!entry) return;
+    if (entry.locked) {
       this.cameras.main.shake(120, 0.004);
+      this.notice.setText('locked. finish the previous layer (or press U).');
       return;
     }
-
-    gameState.startRun(card.level.id);
-    this.scene.start(SCENES.GAME, { levelId: card.level.id });
+    if (entry.kind === 'sector') {
+      glitchOut(this, () => this.scene.start(SCENES.SECTOR));
+      return;
+    }
+    const level = entry.level!;
+    glitchOut(this, () => {
+      gameState.startRun(level.id);
+      this.scene.start(SCENES.GAME, { levelId: level.id });
+    });
   }
 }

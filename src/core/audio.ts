@@ -59,6 +59,8 @@ class Synth {
   private musicBus: GainNode | null = null;
   private noise: AudioBuffer | null = null;
   private muted = false;
+  /** 0..1 multiplier on the master volume (Pause menu). */
+  private volume = loadVolume();
   private initialised = false;
   private musicTimer: ReturnType<typeof setInterval> | null = null;
   private nextNoteTime = 0;
@@ -183,7 +185,13 @@ class Synth {
   }
 
   private applyVolume(): void {
-    if (this.master) this.master.gain.value = this.muted ? 0 : MASTER_VOLUME;
+    if (this.master) this.master.gain.value = this.muted ? 0 : MASTER_VOLUME * this.volume;
+  }
+
+  /** Set the master volume, 0..1 (persisted by Settings). */
+  setVolume(value: number): void {
+    this.volume = Math.min(1, Math.max(0, value));
+    this.applyVolume();
   }
 
   /**
@@ -296,3 +304,14 @@ function saveMuted(muted: boolean): void {
 }
 
 export const synth = new Synth();
+
+/** Read the saved volume without importing Settings (keeps this module standalone). */
+function loadVolume(): number {
+  try {
+    if (typeof localStorage === 'undefined') return 0.8;
+    const raw = JSON.parse(localStorage.getItem('decodify.settings.v1') ?? '{}') as { volume?: unknown };
+    return typeof raw.volume === 'number' && Number.isFinite(raw.volume) ? Math.min(1, Math.max(0, raw.volume)) : 0.8;
+  } catch {
+    return 0.8;
+  }
+}
