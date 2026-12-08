@@ -158,6 +158,11 @@ export class GameScene extends Phaser.Scene {
     this.physics.add.collider(this.player, this.level.solids);
     this.physics.add.collider(this.player, this.level.oneways);
     this.physics.add.collider(this.player, this.groups.platforms);
+    // Corrupt blocks are solid unless the player is phasing (Glitch Dash).
+    this.physics.add.collider(this.player, this.level.corrupts, undefined, () => {
+      return !this.player.isPhasing();
+    });
+    this.physics.add.collider(this.groups.enemies, this.level.corrupts);
 
     this.physics.add.collider(this.groups.enemies, this.level.solids);
     this.physics.add.collider(this.groups.enemies, this.level.oneways);

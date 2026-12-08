@@ -3,7 +3,7 @@ import type { LevelDef, TileKind } from '../types';
 /** Characters that mean "nothing here" and never need a legend entry. */
 export const EMPTY_CHARS = new Set(['.', ' ', '_']);
 
-export const TILE_KINDS: TileKind[] = ['solid', 'oneway', 'spike', 'spring'];
+export const TILE_KINDS: TileKind[] = ['solid', 'oneway', 'spike', 'spring', 'corrupt'];
 
 /** Resolve one map character to a tile kind, or null for empty. */
 export function kindForChar(level: LevelDef, char: string): TileKind | null {

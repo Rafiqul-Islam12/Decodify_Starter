@@ -27,6 +27,8 @@ export const TEX = {
   tileDirt: 'tile-dirt',
   tileOneway: 'tile-oneway',
   checkpoint: 'checkpoint',
+  tileCorrupt: 'tile-corrupt',
+  tileCorruptAlt: 'tile-corrupt-alt',
 } as const;
 
 /** The hero sheet is 8 frames of 32×32, laid out left to right. */
@@ -129,6 +131,42 @@ function drawOneway(ctx: Ctx): void {
   ctx.fillRect(0, 6, 32, 2);
   ctx.fillStyle = '#8f99a6';
   for (let x = 1; x < 32; x += 4) ctx.fillRect(x, 13, 2, 2);
+}
+
+/**
+ * Corrupted block: red static with torn scanlines. Not theme-tinted on
+ * purpose: corruption always reads as red. `torn` is the glitch variant that
+ * LevelManager flashes for a frame at a time.
+ */
+function drawCorrupt(ctx: Ctx, torn: boolean): void {
+  ctx.clearRect(0, 0, 32, 32);
+  ctx.fillStyle = '#3a0612';
+  ctx.fillRect(0, 0, 32, 32);
+  const rand = seededRandom(torn ? 91 : 37);
+  // static noise
+  for (let i = 0; i < 40; i++) {
+    ctx.fillStyle = rand() < 0.5 ? '#ff2d55' : '#7a0f26';
+    ctx.fillRect(Math.floor(rand() * 32), Math.floor(rand() * 32), 2, 1);
+  }
+  // horizontal tears
+  ctx.fillStyle = torn ? '#38f8ff' : '#ff5a7a';
+  for (let i = 0; i < 3; i++) {
+    const y = Math.floor(rand() * 30);
+    const x = Math.floor(rand() * 12);
+    ctx.fillRect(x, y, 10 + Math.floor(rand() * 18), 2);
+  }
+  if (torn) {
+    ctx.clearRect(20, 6, 8, 5);
+    ctx.clearRect(2, 21, 6, 4);
+  }
+  // hazard frame: a dashed border so it reads as "not normal ground"
+  ctx.fillStyle = '#ff2d55';
+  for (let i = 0; i < 32; i += 6) {
+    ctx.fillRect(i, 0, 3, 2);
+    ctx.fillRect(i + 3, 30, 3, 2);
+    ctx.fillRect(0, i + 3, 2, 3);
+    ctx.fillRect(30, i, 2, 3);
+  }
 }
 
 function drawSpike(ctx: Ctx): void {
@@ -499,6 +537,8 @@ export function createGameTextures(scene: Phaser.Scene): void {
   makeCanvas(scene, TEX.tileDirt, 32, 32, drawCircuitBlock);
   makeCanvas(scene, TEX.tileGrass, 32, 32, drawCircuitTop);
   makeCanvas(scene, TEX.tileOneway, 32, 32, drawOneway);
+  makeCanvas(scene, TEX.tileCorrupt, 32, 32, (ctx) => drawCorrupt(ctx, false));
+  makeCanvas(scene, TEX.tileCorruptAlt, 32, 32, (ctx) => drawCorrupt(ctx, true));
   makeCanvas(scene, TEX.spike, 32, 32, drawSpike);
   makeCanvas(scene, TEX.spring, 32, 32, drawSpring);
   makeCanvas(scene, TEX.platform, 96, 24, drawPlatform);

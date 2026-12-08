@@ -31,10 +31,14 @@ export class LevelManager {
 
   readonly solids: Phaser.Physics.Arcade.StaticGroup;
   readonly oneways: Phaser.Physics.Arcade.StaticGroup;
+  /** Corrupted blocks: solid, except to a player who is phasing (dashing). */
+  readonly corrupts: Phaser.Physics.Arcade.StaticGroup;
 
   goal?: Goal;
 
   private solidGrid = new Set<string>();
+  private corruptGrid = new Set<string>();
+  private corruptImages: Phaser.GameObjects.Image[] = [];
   private spawned: Phaser.GameObjects.GameObject[] = [];
 
   constructor(
@@ -49,12 +53,14 @@ export class LevelManager {
 
     this.solids = scene.physics.add.staticGroup();
     this.oneways = scene.physics.add.staticGroup();
+    this.corrupts = scene.physics.add.staticGroup();
   }
 
   build(): void {
     this.buildTiles();
     this.buildBodies();
     this.spawnObjects();
+    this.animateCorruption();
 
     this.scene.physics.world.setBounds(0, 0, this.widthPx, this.heightPx);
   }
@@ -69,6 +75,21 @@ export class LevelManager {
     const col = Math.floor(px / this.tileSize);
     const row = Math.floor(py / this.tileSize);
     return this.solidGrid.has(`${col},${row}`);
+  }
+
+  /** Does this rectangle (in pixels) touch any corrupt tile? */
+  overlapsCorrupt(left: number, top: number, right: number, bottom: number): boolean {
+    if (this.corruptGrid.size === 0) return false;
+    const c0 = Math.floor((left + 1) / this.tileSize);
+    const c1 = Math.floor((right - 1) / this.tileSize);
+    const r0 = Math.floor((top + 1) / this.tileSize);
+    const r1 = Math.floor((bottom - 1) / this.tileSize);
+    for (let r = r0; r <= r1; r++) {
+      for (let c = c0; c <= c1; c++) {
+        if (this.corruptGrid.has(`${c},${r}`)) return true;
+      }
+    }
+    return false;
   }
 
   private kindAt(x: number, y: number): TileKind | null {
@@ -108,6 +129,14 @@ export class LevelManager {
           case 'spring':
             this.spawned.push(new Spring(this.scene, px, py));
             break;
+          case 'corrupt':
+            // Enemies treat corruption as ground, so it counts for ledge checks.
+            this.solidGrid.add(`${x},${y}`);
+            this.corruptGrid.add(`${x},${y}`);
+            this.corruptImages.push(
+              this.scene.add.image(px, py, TEX.tileCorrupt).setDepth(DEPTH.tiles),
+            );
+            break;
         }
       }
     }
@@ -119,12 +148,47 @@ export class LevelManager {
    */
   private buildBodies(): void {
     for (let y = 0; y < this.heightTiles; y++) {
-      this.buildRunsInRow(y, 'solid', false);
-      this.buildRunsInRow(y, 'oneway', true);
+      this.buildRunsInRow(y, 'solid', this.solids);
+      this.buildRunsInRow(y, 'oneway', this.oneways, true);
+      this.buildRunsInRow(y, 'corrupt', this.corrupts);
     }
   }
 
-  private buildRunsInRow(y: number, kind: TileKind, oneWay: boolean): void {
+  /**
+   * Red flicker: all corrupt tiles pulse together, and every so often a few of
+   * them swap to a "torn" frame for a moment.
+   */
+  private animateCorruption(): void {
+    if (this.corruptImages.length === 0) return;
+    const images = this.corruptImages;
+    this.scene.tweens.add({
+      targets: images,
+      alpha: 0.62,
+      duration: 70,
+      yoyo: true,
+      repeat: -1,
+      repeatDelay: 380,
+      ease: 'Stepped',
+    });
+    this.scene.time.addEvent({
+      delay: 140,
+      loop: true,
+      callback: () => {
+        for (const image of images) {
+          const torn = Math.random() < 0.12;
+          image.setTexture(torn ? TEX.tileCorruptAlt : TEX.tileCorrupt);
+          image.x = tileCenter(Math.floor(image.x / this.tileSize), this.tileSize) + (torn ? 2 : 0);
+        }
+      },
+    });
+  }
+
+  private buildRunsInRow(
+    y: number,
+    kind: TileKind,
+    group: Phaser.Physics.Arcade.StaticGroup,
+    oneWay = false,
+  ): void {
     let runStart = -1;
 
     const close = (endExclusive: number) => {
@@ -142,10 +206,8 @@ export class LevelManager {
         body.checkCollision.down = false;
         body.checkCollision.left = false;
         body.checkCollision.right = false;
-        this.oneways.add(rect);
-      } else {
-        this.solids.add(rect);
       }
+      group.add(rect);
       runStart = -1;
     };
 

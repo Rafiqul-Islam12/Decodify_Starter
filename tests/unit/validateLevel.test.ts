@@ -68,4 +68,24 @@ describe('validateLevel', () => {
     const { errors } = validateLevel(level({ map: [] }));
     expect(errors.join('\n')).toContain('non-empty');
   });
+
+  it('accepts the corrupt tile kind', () => {
+    const { errors } = validateLevel(
+      level({
+        legend: { '#': 'solid', X: 'corrupt' },
+        map: ['#####', '#..X#', '#..X#', '#####'],
+      }),
+    );
+    expect(errors).toEqual([]);
+  });
+
+  it('rejects a spawn inside a corrupt tile', () => {
+    const { errors } = validateLevel(
+      level({
+        legend: { '#': 'solid', X: 'corrupt' },
+        map: ['#####', '#X..#', '#...#', '#####'],
+      }),
+    );
+    expect(errors.join('\n')).toContain('inside a corrupt tile');
+  });
 });

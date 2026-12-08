@@ -94,6 +94,7 @@ Validation rules are enforced by `npm run validate`; see
 | `oneway` | `=`          | Solid only from above. Jump up through it. | Thin platform     |
 | `spike`  | `^`          | No collision; kills on overlap.            | Spikes            |
 | `spring` | `S`          | No collision; launches the player upward.  | Bounce pad        |
+| `corrupt` | `X` (suggested) | Solid for enemies and for a walking player; **passable while Glitch Dashing** (Shift). | Flickering red static |
 
 The character is yours to choose. `legend` is what gives it meaning, so you can
 use `X` for solid and `~` for spikes if that reads better to you.
@@ -101,6 +102,8 @@ use `X` for solid and `~` for spikes if that reads better to you.
 ```json
 "legend": { "X": "solid", "~": "spike" }
 ```
+
+A `corrupt` run builds its own static bodies (`LevelManager.corrupts`). `GameScene` collides the player with them only while `player.isPhasing()` is false, and a dash that ends inside corruption keeps phasing until the player is clear (up to 0.9 s), so a dash can never leave the player stuck. Enemies always collide with it.
 
 `spike` and `spring` become real entities when the level is built, so they
 already behave correctly without object entries.
@@ -188,7 +191,7 @@ It checks every JSON file under `src/levels/`, except files beginning with `_`
 - rows of different lengths
 - characters not covered by `legend`
 - unknown tile kinds
-- `playerStart` outside the map or inside a solid tile
+- `playerStart` outside the map or inside a solid or corrupt tile
 - objects without `type`/`x`/`y`
 - no `goal` object
 - duplicate level ids across files

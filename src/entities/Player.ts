@@ -139,6 +139,14 @@ export class Player extends Phaser.Physics.Arcade.Sprite {
     return false;
   }
 
+  /**
+   * Extension hook: while this returns true the player passes through
+   * `corrupt` tiles. The base hero never phases; Patch does while dashing.
+   */
+  isPhasing(): boolean {
+    return false;
+  }
+
   springBounce(): void {
     this.body.setVelocityY(-TUNING.springVelocity);
     this.jumpCutDone = false;

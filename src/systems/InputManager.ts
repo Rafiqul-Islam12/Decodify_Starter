@@ -10,12 +10,14 @@ const LEFT_KEYS = ['ArrowLeft', 'KeyA'];
 const RIGHT_KEYS = ['ArrowRight', 'KeyD'];
 const DOWN_KEYS = ['ArrowDown', 'KeyS'];
 const JUMP_KEYS = ['Space', 'KeyZ', 'KeyW', 'ArrowUp'];
+const DASH_KEYS = ['ShiftLeft', 'ShiftRight'];
 
-const CAPTURED = new Set([...LEFT_KEYS, ...RIGHT_KEYS, ...DOWN_KEYS, ...JUMP_KEYS]);
+const CAPTURED = new Set([...LEFT_KEYS, ...RIGHT_KEYS, ...DOWN_KEYS, ...JUMP_KEYS, ...DASH_KEYS]);
 
 class InputManager {
   private held = new Set<string>();
   private jumpQueued = false;
+  private dashQueued = false;
   private touch = { left: false, right: false, jump: false };
 
   constructor() {
@@ -31,6 +33,7 @@ class InputManager {
       if (event.repeat) return;
       this.held.add(event.code);
       if (JUMP_KEYS.includes(event.code)) this.jumpQueued = true;
+      if (DASH_KEYS.includes(event.code)) this.dashQueued = true;
     }
   };
 
@@ -73,6 +76,13 @@ class InputManager {
     return true;
   }
 
+  /** Returns true exactly once per dash press (Shift). */
+  consumeDash(): boolean {
+    if (!this.dashQueued) return false;
+    this.dashQueued = false;
+    return true;
+  }
+
   /** Called by on-screen touch buttons. */
   setTouch(action: 'left' | 'right' | 'jump', down: boolean): void {
     this.touch[action] = down;
@@ -82,6 +92,7 @@ class InputManager {
   /** Drop transient state between levels so a held key does not leak. */
   clearTransient(): void {
     this.jumpQueued = false;
+    this.dashQueued = false;
   }
 
   destroy(): void {

@@ -106,8 +106,11 @@ export function validateLevel(raw: unknown, source = '<level>'): ValidationResul
     fail('`playerStart` is outside the map');
   } else {
     const startChar = rows[Math.floor(start.y)]?.[Math.floor(start.x)] ?? '.';
-    if (kindForChar(level as LevelDef, startChar) === 'solid') {
+    const startKind = kindForChar(level as LevelDef, startChar);
+    if (startKind === 'solid') {
       fail('`playerStart` is inside a solid tile');
+    } else if (startKind === 'corrupt') {
+      fail('`playerStart` is inside a corrupt tile (corrupt is solid unless dashing)');
     }
   }
 
