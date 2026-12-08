@@ -217,6 +217,12 @@
       "type": "goal",
       "x": 69,
       "y": 14
+    },
+    {
+      "type": "dev.comment",
+      "x": 6,
+      "y": 7,
+      "text": "heap.c: we never call free()\nnobody knows why it still runs"
     }
   ]
 }

@@ -368,6 +368,12 @@
       "type": "goal",
       "x": 116,
       "y": 14
+    },
+    {
+      "type": "dev.comment",
+      "x": 8,
+      "y": 10,
+      "text": "these terminals look read-only.\nthey are not."
     }
   ]
 }

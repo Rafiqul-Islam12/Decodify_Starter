@@ -1,6 +1,7 @@
 import { registerEntity } from '@/core/Registry';
 import { Checkpoint } from '@/entities/Checkpoint';
 import { Coin } from '@/entities/Coin';
+import { DevComment } from '@/entities/DevComment';
 import { Firewall } from '@/entities/Firewall';
 import { MemoryLeak } from '@/entities/MemoryLeak';
 import { GravityZone } from '@/entities/GravityZone';
@@ -162,3 +163,9 @@ registerEntity('zone.gravity', (scene, spec) => {
  */
 
 // Nothing else needed: importing this file runs the registrations.
+
+/** Wall comment that decodes when Patch is near. `text` may contain `\n`. */
+registerEntity(
+  'dev.comment',
+  (scene, spec) => new DevComment(scene, spec.x, spec.y, String(spec.text ?? 'TODO')),
+);

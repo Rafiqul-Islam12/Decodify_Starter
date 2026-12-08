@@ -159,6 +159,18 @@
       "type": "goal",
       "x": 61,
       "y": 14
+    },
+    {
+      "type": "dev.comment",
+      "x": 6,
+      "y": 10,
+      "text": "boot.ts: it works. do not touch it"
+    },
+    {
+      "type": "dev.comment",
+      "x": 53,
+      "y": 8,
+      "text": "that title up there is only a string..."
     }
   ]
 }

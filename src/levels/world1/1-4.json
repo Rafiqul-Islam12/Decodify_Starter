@@ -187,6 +187,12 @@
       "type": "goal",
       "x": 26,
       "y": 6
+    },
+    {
+      "type": "dev.comment",
+      "x": 6,
+      "y": 40,
+      "text": "TODO: fix the leak before ship"
     }
   ]
 }
