@@ -47,6 +47,10 @@ export interface LevelDef {
   objects?: SpawnSpec[];
   /** Short line shown when the level starts. */
   hint?: string;
+  /** Three escalating tips for ECHO: nudge, clue, solution. */
+  hints?: [string, string, string];
+  /** Headline shown instead of the usual one when this level is cleared. */
+  finale?: string;
 }
 
 /** One theme per corrupted system layer Patch repairs. */
