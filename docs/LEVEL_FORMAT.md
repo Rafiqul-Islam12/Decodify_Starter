@@ -143,6 +143,28 @@ passed through untouched — that is how each type gets its own options.
 | `platform.moving` | `dx`, `dy`, `speed` | Glides back and forth. `dx`/`dy` are in tiles.       |
 | `checkpoint`      | —                   | Save terminal. Touch it; later deaths respawn here (level is not reset). Stands on the floor like `goal`. |
 
+### Patch Terminals and hackable objects
+
+A terminal rewrites one property of every object that shares its `target` id.
+Stand next to it and press **E**. `options[0]` is the value the level starts
+with; the others cost code tokens (coins), paid once.
+
+| Type           | Fields                                                              |
+| -------------- | ------------------------------------------------------------------- |
+| `terminal`     | `target`, `prop`, `options[] {value, cost?, note?}`, `title?`, `code?` (`{value}` placeholder) |
+| `block.toggle` | `id`, `w`, `h`, `solid`. `x,y` = top-left tile. Prop: `solid`        |
+| `zone.gravity` | `id`, `w`, `h`, `gravity` (1 normal, 0.3 floaty, -1 flipped). Prop: `gravity`. Affects the player only |
+| `platform.moving` | add `id` to make it hackable. Prop: `speed` (0 = stopped)          |
+
+```json
+{ "type": "terminal", "x": 11, "y": 14, "target": "bridge", "prop": "solid",
+  "options": [{ "value": false }, { "value": true, "cost": 3 }] },
+{ "type": "block.toggle", "id": "bridge", "x": 14, "y": 15, "w": 12, "h": 1 }
+```
+
+Place enough tokens before a required terminal. Restarting a level refunds
+what was spent in it.
+
 Example with options:
 
 ```json

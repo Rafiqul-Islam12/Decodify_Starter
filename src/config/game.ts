@@ -45,6 +45,8 @@ export const SCENES = {
   HUD: 'Hud',
   PAUSE: 'Pause',
   RESULT: 'Result',
+  /** Patch Terminal overlay (the game is paused under it). */
+  TERMINAL: 'Terminal',
   /** Screen-space overlay (vignette + CRT scanlines), always on top. */
   FX: 'Fx',
 } as const;

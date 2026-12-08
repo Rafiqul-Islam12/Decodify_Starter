@@ -107,22 +107,22 @@ export class Patch extends Player {
     }
 
     const wantsDash = input.consumeDash();
-    const onGround = this.body.blocked.down;
+    const onGround = this.grounded;
     if (onGround) this.airDashReady = true;
 
     // Landing thud: only after a real fall, not every bump.
     if (onGround && this.wasAirborne && this.peakFall > 260) bus.emit('sfx', { name: 'land' });
     if (onGround) this.peakFall = 0;
-    else this.peakFall = Math.max(this.peakFall, this.body.velocity.y);
+    else this.peakFall = Math.max(this.peakFall, this.body.velocity.y * this.gravityDir);
     this.wasAirborne = !onGround;
 
-    const vyBefore = this.body.velocity.y;
+    const vyBefore = this.body.velocity.y * this.gravityDir;
     super.update(time, delta);
 
     // Inside update() only a jump makes Patch move sharply upward (springs and
     // stomps happen in physics callbacks), so a big upward change is a jump,
     // even when a quick tap cuts it on the same frame.
-    const vy = this.body.velocity.y;
+    const vy = this.body.velocity.y * this.gravityDir;
     if (vy < -100 && vy < vyBefore - 150) bus.emit('sfx', { name: 'jump' });
 
     if (wantsDash) this.tryStartDash(time);
@@ -218,7 +218,7 @@ export class Patch extends Player {
     this.dashing = true;
     this.dashStart = time;
     this.dashUntil = time + TUNING.dashMs;
-    if (!this.body.blocked.down) this.airDashReady = false;
+    if (!this.grounded) this.airDashReady = false;
     this.body.setAllowGravity(false);
     this.setFlipX(this.dashDir < 0);
     this.scene.cameras.main.shake(60, 0.002);
@@ -262,6 +262,7 @@ export class Patch extends Player {
     const ghost = this.scene.add
       .image(this.x + Phaser.Math.Between(-1, 1), this.y, this.texture.key, this.frame.name)
       .setFlipX(this.flipX)
+      .setFlipY(this.flipY)
       .setTint(tint)
       .setAlpha(0.65)
       .setDepth(DEPTH.player - 1)

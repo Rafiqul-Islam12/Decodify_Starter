@@ -1,6 +1,10 @@
 import { registerEntity } from '@/core/Registry';
 import { Checkpoint } from '@/entities/Checkpoint';
 import { Coin } from '@/entities/Coin';
+import { GravityZone } from '@/entities/GravityZone';
+import { Terminal } from '@/entities/Terminal';
+import { ToggleBlock } from '@/entities/ToggleBlock';
+import { parseTerminalConfig } from '@/systems/terminalLogic';
 import { Goal } from '@/entities/Goal';
 import { MovingPlatform } from '@/entities/MovingPlatform';
 import { Npc } from '@/entities/Npc';
@@ -29,11 +33,14 @@ registerEntity('enemy.walker', (scene, spec) => new Walker(scene, spec.x, spec.y
 registerEntity('goal', (scene, spec) => new Goal(scene, spec.x, spec.y));
 
 registerEntity('platform.moving', (scene, spec) => {
-  return new MovingPlatform(scene, spec.x, spec.y, {
+  const platform = new MovingPlatform(scene, spec.x, spec.y, {
     dx: Number(spec.dx ?? 0),
     dy: Number(spec.dy ?? 0),
     speed: Number(spec.speed ?? 80),
   });
+  // An `id` makes it hackable: a terminal can rewrite its `speed`.
+  if (typeof spec.id === 'string') scene.hack.addTarget(spec.id, platform);
+  return platform;
 });
 
 registerEntity('npc.keeper', (scene, spec) => {
@@ -52,6 +59,44 @@ registerEntity('npc.keeper', (scene, spec) => {
 
 /** Save terminal: death respawns here instead of restarting the level. */
 registerEntity('checkpoint', (scene, spec) => new Checkpoint(scene, spec.x, spec.y));
+
+/** Patch Terminal: rewrites a property of every object sharing its `target` id. */
+registerEntity('terminal', (scene, spec) => {
+  const config = parseTerminalConfig(spec);
+  if (!config) {
+    console.warn('[terminal] needs `target`, `prop` and at least two `options`; skipped.');
+    return scene.add.zone(spec.x, spec.y, 1, 1);
+  }
+  return new Terminal(scene, spec.x, spec.y, config);
+});
+
+/** Hackable rectangle of blocks (`solid`). x,y = top-left tile; w,h in tiles. */
+registerEntity('block.toggle', (scene, spec) => {
+  const block = new ToggleBlock(
+    scene,
+    spec.x,
+    spec.y,
+    Number(spec.w ?? 1),
+    Number(spec.h ?? 1),
+    spec.solid === true,
+  );
+  if (typeof spec.id === 'string') scene.hack.addTarget(spec.id, block);
+  return block;
+});
+
+/** Gravity region (`gravity` multiplier). x,y = top-left tile; w,h in tiles. */
+registerEntity('zone.gravity', (scene, spec) => {
+  const zone = new GravityZone(
+    scene,
+    spec.x,
+    spec.y,
+    Number(spec.w ?? 4),
+    Number(spec.h ?? 4),
+    Number(spec.gravity ?? 1),
+  );
+  if (typeof spec.id === 'string') scene.hack.addTarget(spec.id, zone);
+  return zone.anchor;
+});
 
 // TODO(workshop): register your NPC here (challenge 1).
 // TODO(workshop): register your enemy here (challenge 2).

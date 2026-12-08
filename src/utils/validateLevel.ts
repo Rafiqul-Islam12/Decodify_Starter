@@ -1,4 +1,5 @@
 import { EMPTY_CHARS, TILE_KINDS, kindForChar } from '../data/legend';
+import { parseTerminalConfig } from '../systems/terminalLogic';
 import type { LevelDef, SpawnSpec, TileKind } from '../types';
 
 export interface ValidationResult {
@@ -137,6 +138,14 @@ export function validateLevel(raw: unknown, source = '<level>'): ValidationResul
         warn(`objects[${index}] (${object.type}) is outside the map`);
       }
       if (object.type === 'goal') goals.push(object as SpawnSpec);
+      if (object.type === 'terminal') {
+        const config = parseTerminalConfig(object);
+        if (!config) {
+          fail(`objects[${index}] (terminal) needs \`target\`, \`prop\` and at least two \`options\``);
+        } else if (!objects.some((other) => isRecord(other) && other.id === config.target)) {
+          fail(`objects[${index}] (terminal) targets "${config.target}" but no object has that \`id\``);
+        }
+      }
     });
 
     if (goals.length === 0) {

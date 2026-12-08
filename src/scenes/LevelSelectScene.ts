@@ -102,7 +102,8 @@ export class LevelSelectScene extends Phaser.Scene {
     const height = 168;
     const gap = 34;
     const total = world.levels.length * width + (world.levels.length - 1) * gap;
-    const x = GAME.WIDTH / 2 - total / 2 + width / 2 + localIndex * (width + gap);
+    const fit = Math.min(1, (GAME.WIDTH - 32) / total);
+    const x = GAME.WIDTH / 2 + (localIndex * (width + gap) - total / 2 + width / 2) * fit;
 
     const frame = this.add.rectangle(0, 0, width, height, 0x16202e, 0.92).setOrigin(0.5);
     frame.setStrokeStyle(2, 0xffffff, 0.2);
@@ -127,7 +128,7 @@ export class LevelSelectScene extends Phaser.Scene {
 
     const best = save.bestFor(level.id);
     const stats = this.add
-      .text(0, 34, best ? `best  ${best.coins} coins  ·  ${best.score} pts` : 'not played yet', {
+      .text(0, 34, best ? `best  ${best.coins} tokens · ${best.score} pts` : 'not played yet', {
         fontFamily: GAME.MONO,
         fontSize: '12px',
         color: '#b9c9dd',
@@ -146,6 +147,7 @@ export class LevelSelectScene extends Phaser.Scene {
 
     const container = this.add.container(x, y, [frame, number, name, stats, badge]);
     container.setSize(width, height);
+    container.setScale(fit);
     container.setInteractive({ useHandCursor: true });
 
     const cardIndex = this.cards.length;

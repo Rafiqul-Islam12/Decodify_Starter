@@ -38,6 +38,7 @@ export class Player extends Phaser.Physics.Arcade.Sprite {
   private jumpCutDone = true;
   protected invulnUntil = 0;
   private facing = 1;
+  private gravityScale = 1;
 
   constructor(scene: Phaser.Scene, x: number, y: number, spec: PlayerSpec) {
     super(scene, x, y, spec.texture, spec.anims.idle[0] ?? 0);
@@ -58,6 +59,34 @@ export class Player extends Phaser.Physics.Arcade.Sprite {
     return this.facing;
   }
 
+  /** 1 = normal, -1 = falling upward. */
+  get gravityDir(): number {
+    return this.gravityScale < 0 ? -1 : 1;
+  }
+
+  /** Standing on something, whichever way is currently "down". */
+  get grounded(): boolean {
+    return this.gravityDir > 0 ? this.body.blocked.down : this.body.blocked.up;
+  }
+
+  /**
+   * Multiply gravity for this body only (gravity zones). Negative values flip
+   * Patch: feet to the ceiling, jumps go down.
+   */
+  setGravityScale(scale: number): void {
+    const wasDir = this.gravityDir;
+    this.gravityScale = scale;
+    // Arcade adds body gravity to world gravity, so store the difference.
+    this.body.setGravityY(TUNING.gravity * (scale - 1));
+    if (this.gravityDir === wasDir) return;
+    const { width, height, offsetX, offsetY } = this.spec.body;
+    this.setFlipY(this.gravityDir < 0);
+    this.body.setSize(width, height);
+    this.body.setOffset(offsetX, this.gravityDir > 0 ? offsetY : this.height - offsetY - height);
+    this.coyote = 0;
+    this.jumpCutDone = true;
+  }
+
   isInvulnerable(time: number): boolean {
     return time < this.invulnUntil;
   }
@@ -66,7 +95,8 @@ export class Player extends Phaser.Physics.Arcade.Sprite {
     if (this.dead) return;
 
     const dt = Math.min(delta, 40) / 1000;
-    const onGround = this.body.blocked.down;
+    const onGround = this.grounded;
+    const up = -this.gravityDir;
 
     // Terminal velocity is enforced here so the tuning panel can change it.
     this.body.setMaxVelocity(TUNING.maxRun * 2.2, TUNING.maxFall);
@@ -92,7 +122,7 @@ export class Player extends Phaser.Physics.Arcade.Sprite {
     // a chance to spend the press on an air jump instead.
     if (this.buffer > 0) {
       if (this.coyote > 0) {
-        this.body.setVelocityY(-TUNING.jumpVelocity);
+        this.body.setVelocityY(up * TUNING.jumpVelocity);
         this.buffer = 0;
         this.coyote = 0;
         this.jumpCutDone = false;
@@ -103,7 +133,7 @@ export class Player extends Phaser.Physics.Arcade.Sprite {
     }
 
     // Release early => shorter hop. Only cut once per jump.
-    if (!input.jumpHeld && !this.jumpCutDone && this.body.velocity.y < 0) {
+    if (!input.jumpHeld && !this.jumpCutDone && this.body.velocity.y * up > 0) {
       this.body.setVelocityY(this.body.velocity.y * TUNING.jumpCut);
       this.jumpCutDone = true;
     }
@@ -111,7 +141,7 @@ export class Player extends Phaser.Physics.Arcade.Sprite {
     // --- animation -------------------------------------------------------
     const vx = Math.abs(this.body.velocity.x);
     if (!onGround) {
-      this.play(this.body.velocity.y < 0 ? PLAYER_ANIM.jump : PLAYER_ANIM.fall, true);
+      this.play(this.body.velocity.y * up > 0 ? PLAYER_ANIM.jump : PLAYER_ANIM.fall, true);
     } else if (vx > 18) {
       this.play(PLAYER_ANIM.run, true);
     } else {
@@ -124,7 +154,7 @@ export class Player extends Phaser.Physics.Arcade.Sprite {
 
   /** A stomp bounce. Refills the jump so chaining feels good. */
   bounce(strength = TUNING.stompBounce): void {
-    this.body.setVelocityY(-strength);
+    this.body.setVelocityY(-strength * this.gravityDir);
     this.jumpCutDone = true;
   }
 
@@ -148,7 +178,7 @@ export class Player extends Phaser.Physics.Arcade.Sprite {
   }
 
   springBounce(): void {
-    this.body.setVelocityY(-TUNING.springVelocity);
+    this.body.setVelocityY(-TUNING.springVelocity * this.gravityDir);
     this.jumpCutDone = false;
   }
 
@@ -160,7 +190,7 @@ export class Player extends Phaser.Physics.Arcade.Sprite {
 
     this.invulnUntil = time + TUNING.invulnMs;
     const away = this.x < fromX ? -1 : 1;
-    this.body.setVelocity(away * TUNING.knockbackX, -TUNING.knockbackY);
+    this.body.setVelocity(away * TUNING.knockbackX, -TUNING.knockbackY * this.gravityDir);
     this.play(PLAYER_ANIM.hurt, true);
 
     this.setTint(0xff8a8a);
@@ -177,6 +207,7 @@ export class Player extends Phaser.Physics.Arcade.Sprite {
     this.dead = false;
     this.body.checkCollision.none = false;
     this.body.reset(x, y);
+    this.setGravityScale(1);
     this.setAlpha(1);
     this.clearTint();
     this.coyote = 0;
@@ -191,6 +222,7 @@ export class Player extends Phaser.Physics.Arcade.Sprite {
   kill(): void {
     if (this.dead) return;
     this.dead = true;
+    this.setGravityScale(1);
     this.body.checkCollision.none = true;
     this.body.setVelocity(0, -260);
     this.body.setAllowGravity(true);

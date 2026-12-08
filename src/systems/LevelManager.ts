@@ -39,6 +39,7 @@ export class LevelManager {
   private solidGrid = new Set<string>();
   private corruptGrid = new Set<string>();
   private corruptImages: Phaser.GameObjects.Image[] = [];
+  private dynamicSolids: Array<(px: number, py: number) => boolean> = [];
   private spawned: Phaser.GameObjects.GameObject[] = [];
 
   constructor(
@@ -74,7 +75,12 @@ export class LevelManager {
   isSolidAt(px: number, py: number): boolean {
     const col = Math.floor(px / this.tileSize);
     const row = Math.floor(py / this.tileSize);
-    return this.solidGrid.has(`${col},${row}`);
+    return this.solidGrid.has(`${col},${row}`) || this.dynamicSolids.some((test) => test(px, py));
+  }
+
+  /** Let a non-tile object (a hackable block) count as floor. */
+  addDynamicSolid(test: (px: number, py: number) => boolean): void {
+    this.dynamicSolids.push(test);
   }
 
   /** Does this rectangle (in pixels) touch any corrupt tile? */

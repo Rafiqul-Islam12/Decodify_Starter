@@ -1,6 +1,7 @@
 import Phaser from 'phaser';
 import { DEPTH, GAME } from '@/config/game';
 import { TEX } from '@/core/textures';
+import type { Hackable, HackValue } from '@/systems/terminalLogic';
 import type { GameScene } from '@/scenes/GameScene';
 
 export interface MovingPlatformOptions {
@@ -20,8 +21,12 @@ export interface MovingPlatformOptions {
  * that is the whole trick, and it is the one thing to test if you change this
  * class.
  */
-export class MovingPlatform extends Phaser.Physics.Arcade.Image {
+export class MovingPlatform extends Phaser.Physics.Arcade.Image implements Hackable {
   declare body: Phaser.Physics.Arcade.Body;
+
+  private glide?: Phaser.Tweens.Tween;
+  /** Speed the tween was built with; hacks scale time relative to it. */
+  private baseSpeed = 80;
 
   constructor(scene: GameScene, x: number, y: number, options: MovingPlatformOptions = {}) {
     super(scene, x, y, TEX.platform);
@@ -46,9 +51,10 @@ export class MovingPlatform extends Phaser.Physics.Arcade.Image {
     if (distance < 1) return;
 
     const speed = Math.max(10, options.speed ?? 80);
+    this.baseSpeed = speed;
     const duration = (distance / speed) * 1000;
 
-    scene.tweens.add({
+    this.glide = scene.tweens.add({
       targets: this,
       x: x + dx,
       y: y + dy,
@@ -57,5 +63,12 @@ export class MovingPlatform extends Phaser.Physics.Arcade.Image {
       repeat: -1,
       ease: 'Sine.easeInOut',
     });
+  }
+
+  /** `speed` in px/s; 0 freezes the platform where it is. */
+  applyHack(prop: string, value: HackValue): boolean {
+    if (prop !== 'speed' || typeof value !== 'number' || !this.glide) return false;
+    this.glide.timeScale = Phaser.Math.Clamp(value, 0, 600) / this.baseSpeed;
+    return true;
   }
 }

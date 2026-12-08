@@ -27,6 +27,9 @@ export const TEX = {
   tileDirt: 'tile-dirt',
   tileOneway: 'tile-oneway',
   checkpoint: 'checkpoint',
+  terminal: 'terminal',
+  tileData: 'tile-data',
+  arrow: 'arrow',
   tileCorrupt: 'tile-corrupt',
   tileCorruptAlt: 'tile-corrupt-alt',
 } as const;
@@ -531,6 +534,69 @@ function drawCheckpoint(ctx: Ctx): void {
   frame(32, true);
 }
 
+/** Patch Terminal: a cyan console with a keyboard, clearly not a checkpoint. */
+function drawTerminal(ctx: Ctx): void {
+  ctx.clearRect(0, 0, 36, 40);
+  ctx.fillStyle = '#38f8ff';
+  rounded(ctx, 2, 1, 32, 24, 3);
+  ctx.fill();
+  ctx.fillStyle = '#03141c';
+  ctx.fillRect(4, 3, 28, 20);
+  // </> glyph
+  ctx.strokeStyle = '#38f8ff';
+  ctx.lineWidth = 2;
+  ctx.beginPath();
+  ctx.moveTo(12, 8);
+  ctx.lineTo(7, 13);
+  ctx.lineTo(12, 18);
+  ctx.moveTo(24, 8);
+  ctx.lineTo(29, 13);
+  ctx.lineTo(24, 18);
+  ctx.moveTo(20, 7);
+  ctx.lineTo(16, 19);
+  ctx.stroke();
+  // neck + keyboard
+  ctx.fillStyle = '#1b2330';
+  ctx.fillRect(14, 25, 8, 8);
+  ctx.fillStyle = '#2d3542';
+  rounded(ctx, 3, 32, 30, 8, 2);
+  ctx.fill();
+  ctx.fillStyle = '#9ff6ff';
+  for (let x = 6; x < 30; x += 4) ctx.fillRect(x, 34, 2, 2);
+  ctx.fillRect(11, 37, 14, 1);
+}
+
+/** Hackable data block (tiled). */
+function drawDataBlock(ctx: Ctx): void {
+  ctx.clearRect(0, 0, 32, 32);
+  ctx.fillStyle = '#0c3a4a';
+  ctx.fillRect(0, 0, 32, 32);
+  ctx.fillStyle = '#38f8ff';
+  ctx.fillRect(0, 0, 32, 2);
+  ctx.fillStyle = '#7ef2ff';
+  const rand = seededRandom(5);
+  for (let y = 7; y < 30; y += 7) {
+    for (let x = 3; x < 28; x += 7) {
+      if (rand() < 0.6) ctx.fillRect(x, y, 2, 4);
+      ctx.fillRect(x + 3, y + 3, 2, 1);
+    }
+  }
+  ctx.strokeStyle = 'rgba(56, 248, 255, 0.5)';
+  ctx.strokeRect(0.5, 0.5, 31, 31);
+}
+
+/** One downward chevron, tiled inside gravity zones. */
+function drawArrow(ctx: Ctx): void {
+  ctx.clearRect(0, 0, 32, 32);
+  ctx.strokeStyle = '#ffffff';
+  ctx.lineWidth = 2;
+  ctx.beginPath();
+  ctx.moveTo(10, 12);
+  ctx.lineTo(16, 18);
+  ctx.lineTo(22, 12);
+  ctx.stroke();
+}
+
 /* ------------------------------------------------------------------- entry */
 
 export function createGameTextures(scene: Phaser.Scene): void {
@@ -560,6 +626,9 @@ export function createGameTextures(scene: Phaser.Scene): void {
 
   addStripFrames(scene, TEX.walker, 2, 32);
 
+  makeCanvas(scene, TEX.terminal, 36, 40, drawTerminal);
+  makeCanvas(scene, TEX.tileData, 32, 32, drawDataBlock);
+  makeCanvas(scene, TEX.arrow, 32, 32, drawArrow);
   makeCanvas(scene, TEX.checkpoint, 64, 48, drawCheckpoint);
   addStripFrames(scene, TEX.checkpoint, 2, 32, 48);
 }

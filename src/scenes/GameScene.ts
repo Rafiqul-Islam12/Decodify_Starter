@@ -16,6 +16,7 @@ import type { Player } from '@/entities/Player';
 import type { Spring } from '@/entities/Spring';
 import { getLevel, nextLevel } from '@/levels/worlds';
 import { gameState } from '@/systems/GameState';
+import { HackSystem } from '@/systems/HackSystem';
 import { input } from '@/systems/InputManager';
 import { LevelManager } from '@/systems/LevelManager';
 import { save } from '@/systems/SaveManager';
@@ -30,6 +31,8 @@ export interface WorldGroups {
   hazards: Phaser.Physics.Arcade.StaticGroup;
   platforms: Phaser.Physics.Arcade.Group;
   checkpoints: Phaser.Physics.Arcade.StaticGroup;
+  /** Hackable data blocks (bridges, doors). */
+  blocks: Phaser.Physics.Arcade.StaticGroup;
 }
 
 interface GameSceneData {
@@ -48,6 +51,8 @@ export class GameScene extends Phaser.Scene {
   level!: LevelManager;
   player!: Player;
   levelDef!: LevelDef;
+  /** Terminals, hack targets and gravity zones for the current level. */
+  hack!: HackSystem;
 
   private finished = false;
   private dying = false;
@@ -94,11 +99,14 @@ export class GameScene extends Phaser.Scene {
       hazards: this.physics.add.staticGroup(),
       platforms: this.physics.add.group({ allowGravity: false }),
       checkpoints: this.physics.add.staticGroup(),
+      blocks: this.physics.add.staticGroup(),
     };
+    this.hack = new HackSystem(this);
     this.respawnPoint = undefined;
 
     this.level = new LevelManager(this, def);
     this.level.build();
+    this.hack.applyInitial();
 
     const spawn = this.level.tileToWorld(def.playerStart.x, def.playerStart.y);
     this.player = createPlayer(this, spawn.x, spawn.y);
@@ -123,7 +131,13 @@ export class GameScene extends Phaser.Scene {
 
     this.bindKeys();
 
+    // Keys pressed while a menu was open must not fire a jump on return.
+    const onResume = () => input.clearTransient();
+    this.events.on('resume', onResume);
+
     this.events.once('shutdown', () => {
+      this.events.off('resume', onResume);
+      this.scene.stop(SCENES.TERMINAL);
       this.scene.stop(SCENES.HUD);
       this.tuning?.destroy();
       this.tuning = undefined;
@@ -138,10 +152,13 @@ export class GameScene extends Phaser.Scene {
 
     if (this.finished || this.dying) return;
 
+    this.hack.update(delta);
     this.player.update(time, delta);
     this.carryRiders();
 
-    if (this.player.y > this.level.heightPx + 120) this.killPlayer();
+    // Fell out of the map: downward normally, upward when gravity is flipped.
+    const fellUp = this.player.gravityDir < 0 && this.player.y < -160;
+    if (this.player.y > this.level.heightPx + 120 || fellUp) this.killPlayer();
   }
 
   /* ------------------------------------------------------------- setup */
@@ -163,6 +180,8 @@ export class GameScene extends Phaser.Scene {
       return !this.player.isPhasing();
     });
     this.physics.add.collider(this.groups.enemies, this.level.corrupts);
+    this.physics.add.collider(this.player, this.groups.blocks);
+    this.physics.add.collider(this.groups.enemies, this.groups.blocks);
 
     this.physics.add.collider(this.groups.enemies, this.level.solids);
     this.physics.add.collider(this.groups.enemies, this.level.oneways);
@@ -206,6 +225,9 @@ export class GameScene extends Phaser.Scene {
     this.input.keyboard?.on('keydown-R', () => {
       if (!this.finished) this.scene.restart({ levelId: this.levelDef.id });
     });
+    this.input.keyboard?.on('keydown-E', () => {
+      if (!this.finished && !this.dying) this.hack.openNearest();
+    });
     this.input.keyboard?.on('keydown-BACKTICK', () => {
       if (!this.tuning) this.tuning = new TuningPanel(this);
       this.tuning.toggle();
@@ -225,7 +247,13 @@ export class GameScene extends Phaser.Scene {
     if (!enemy.alive) return;
 
     const player = this.player;
-    const stomping = player.body.velocity.y > 40 && player.body.bottom <= enemy.body.top + 18;
+    // "Stomping" means landing on it in the direction Patch is falling.
+    const dir = player.gravityDir;
+    const onTop =
+      dir > 0
+        ? player.body.bottom <= enemy.body.top + 18
+        : player.body.top >= enemy.body.bottom - 18;
+    const stomping = player.body.velocity.y * dir > 40 && onTop;
 
     if (stomping) {
       enemy.kill();

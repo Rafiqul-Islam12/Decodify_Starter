@@ -18,6 +18,7 @@ const ROW2 = 43;
  */
 export class HudScene extends Phaser.Scene {
   private coinsText!: Phaser.GameObjects.Text;
+  private tokensLabel!: Phaser.GameObjects.Text;
   private scoreText!: Phaser.GameObjects.Text;
   private livesText!: Phaser.GameObjects.Text;
   private toast!: Phaser.GameObjects.Text;
@@ -48,8 +49,13 @@ export class HudScene extends Phaser.Scene {
       .setOrigin(0, 0.5)
       .setDepth(DEPTH.hud);
 
+    this.tokensLabel = this.add
+      .text(72, ROW1 + 2, 'tokens', { fontFamily: GAME.MONO, fontSize: '11px', color: '#b8a64a' })
+      .setOrigin(0, 0.5)
+      .setDepth(DEPTH.hud);
+
     this.scoreText = this.add
-      .text(136, ROW1, '', { fontFamily: GAME.MONO, fontSize: '14px', color: '#dbe7ff' })
+      .text(160, ROW1, '', { fontFamily: GAME.MONO, fontSize: '14px', color: '#dbe7ff' })
       .setOrigin(0, 0.5)
       .setDepth(DEPTH.hud);
 
@@ -101,7 +107,7 @@ export class HudScene extends Phaser.Scene {
       .setOrigin(0, 0.5)
       .setDepth(DEPTH.hud);
     this.rewindText = this.add
-      .text(136, ROW2, '', { fontFamily: GAME.MONO, fontSize: '11px', color: '#38f8ff' })
+      .text(160, ROW2, '', { fontFamily: GAME.MONO, fontSize: '11px', color: '#38f8ff' })
       .setOrigin(0, 0.5)
       .setDepth(DEPTH.hud);
     this.setDash(true);
@@ -134,6 +140,7 @@ export class HudScene extends Phaser.Scene {
 
   private refreshStats(): void {
     this.coinsText.setText(`${gameState.coins}`);
+    this.tokensLabel.setX(this.coinsText.x + this.coinsText.width + 5);
     this.scoreText.setText(`SCORE ${gameState.score}`);
     const filled = '♥'.repeat(gameState.lives);
     const empty = '♡'.repeat(Math.max(0, 3 - gameState.lives));
