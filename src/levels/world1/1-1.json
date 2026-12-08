@@ -3,6 +3,7 @@
   "world": 1,
   "name": "Boot Sector",
   "theme": "boot",
+  "par": 45,
   "playerStart": {"x":2,"y":14},
   "legend": {"#":"solid","=":"oneway","^":"spike","S":"spring","X":"corrupt"},
   "hint": "A/D move, SPACE jump. Read the green comments: the developers left notes.",

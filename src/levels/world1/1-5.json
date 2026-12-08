@@ -3,6 +3,7 @@
   "world": 1,
   "name": "Kernel Core",
   "theme": "kernel",
+  "par": 90,
   "playerStart": {"x":2,"y":14},
   "legend": {"#":"solid","=":"oneway","^":"spike","S":"spring","X":"corrupt"},
   "hint": "The core. Everything you have learned, in one pass.",

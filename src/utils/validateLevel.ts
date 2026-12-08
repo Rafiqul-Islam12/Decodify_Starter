@@ -86,6 +86,10 @@ export function validateLevel(raw: unknown, source = '<level>'): ValidationResul
     }
   }
 
+  if (level.par !== undefined && (!isFiniteNumber(level.par) || level.par <= 0 || level.par > 600)) {
+    fail('`par` must be a number of seconds between 1 and 600');
+  }
+
   if (!isRecord(level.legend) || !isRecord(level.playerStart)) {
     return { errors, warnings };
   }

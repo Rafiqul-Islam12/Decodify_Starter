@@ -88,4 +88,10 @@ describe('validateLevel', () => {
     );
     expect(errors.join('\n')).toContain('inside a corrupt tile');
   });
+
+  it('accepts a positive par and rejects a bad one', () => {
+    expect(validateLevel(level({ par: 45 })).errors).toEqual([]);
+    expect(validateLevel(level({ par: -3 })).errors.join('\n')).toContain('`par`');
+    expect(validateLevel(level({ par: 'fast' })).errors.join('\n')).toContain('`par`');
+  });
 });

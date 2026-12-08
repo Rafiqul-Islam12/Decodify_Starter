@@ -3,6 +3,7 @@
   "world": 1,
   "name": "Recycle Bin",
   "theme": "recycle",
+  "par": 55,
   "playerStart": {"x":2,"y":14},
   "legend": {"#":"solid","=":"oneway","^":"spike","S":"spring","X":"corrupt"},
   "hint": "No power down here. Deleted platforms still exist: look closely.",

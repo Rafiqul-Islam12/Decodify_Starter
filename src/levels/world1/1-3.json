@@ -3,6 +3,7 @@
   "world": 1,
   "name": "Network Stack",
   "theme": "network",
+  "par": 60,
   "playerStart": {"x":2,"y":14},
   "legend": {"#":"solid","=":"oneway","^":"spike","S":"spring","X":"corrupt"},
   "hint": "Packets move, firewalls bite. Watch the rhythm.",

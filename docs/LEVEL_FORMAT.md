@@ -73,6 +73,7 @@ Objects are placed in tile units and may sit on empty tiles.
 | `objects`     | object[]                       | no       | Everything that is not a tile.                             |
 | `hint`        | string                         | no       | Toast shown for a few seconds on entry.                    |
 | `hints`       | string[3]                      | no       | ECHO tips: nudge, clue, solution.                          |
+| `par`         | number (seconds)               | no       | Target time for the S/A/B rank (default 60).               |
 | `finale`      | string                         | no       | Headline on the result screen of this level.               |
 
 Validation rules are enforced by `npm run validate`; see

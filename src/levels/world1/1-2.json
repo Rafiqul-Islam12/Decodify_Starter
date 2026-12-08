@@ -3,6 +3,7 @@
   "world": 1,
   "name": "Memory Heap",
   "theme": "heap",
+  "par": 40,
   "playerStart": {"x":3,"y":45},
   "legend": {"#":"solid","=":"oneway","^":"spike","S":"spring","X":"corrupt"},
   "hint": "The memory is leaking. Climb! A terminal halfway up can throttle it.",
