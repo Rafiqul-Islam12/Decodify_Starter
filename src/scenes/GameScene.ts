@@ -15,6 +15,7 @@ import type { Npc } from '@/entities/Npc';
 import type { Player } from '@/entities/Player';
 import type { Spring } from '@/entities/Spring';
 import { getLevel, nextLevel } from '@/levels/worlds';
+import { bugLog, type Bug } from '@/systems/bugLog';
 import { gameState } from '@/systems/GameState';
 import { HackSystem } from '@/systems/HackSystem';
 import { input } from '@/systems/InputManager';
@@ -120,6 +121,8 @@ export class GameScene extends Phaser.Scene {
     this.player = createPlayer(this, spawn.x, spawn.y);
     addGlow(this.player, theme.accent, 1.5);
     if (this.level.goal) addGlow(this.level.goal, theme.accent, 3);
+
+    for (const bug of bugLog.forLevel(def.id)) this.drawBug(bug);
 
     this.setupCamera();
     this.setupCollisions();
@@ -291,7 +294,10 @@ export class GameScene extends Phaser.Scene {
     if (!player.hurt(enemy.x, this.time.now)) return;
     bus.emit('sfx', { name: 'hurt' });
     this.burst(player.x, player.y, 0xff6b6b, 5);
-    if (!gameState.loseLife()) this.gameOver();
+    if (!gameState.loseLife()) {
+      this.markBug();
+      this.gameOver();
+    }
   }
 
   private handleSpring(spring: Spring): void {
@@ -327,6 +333,7 @@ export class GameScene extends Phaser.Scene {
     if (this.dying || this.finished) return;
     this.dying = true;
 
+    this.markBug();
     this.player.kill();
     const alive = gameState.loseLife();
     this.cameras.main.shake(140, 0.009);
@@ -338,6 +345,25 @@ export class GameScene extends Phaser.Scene {
       else if (this.respawnPoint) this.respawnAtCheckpoint(this.respawnPoint);
       else this.scene.restart({ levelId: this.levelDef.id });
     });
+  }
+
+  /** Leave a "BUG #n" note where Patch died (kept on screen for pit deaths). */
+  private markBug(): void {
+    const x = Phaser.Math.Clamp(this.player.x, 36, this.level.widthPx - 36);
+    const y = Phaser.Math.Clamp(this.player.y, 70, this.level.heightPx - 20);
+    this.drawBug(bugLog.add(this.levelDef.id, x, y));
+  }
+
+  private drawBug(bug: Bug): void {
+    this.add
+      .text(bug.x, bug.y, `BUG #${bug.n}`, {
+        fontFamily: GAME.MONO,
+        fontSize: '12px',
+        color: '#ff6b81',
+      })
+      .setOrigin(0.5)
+      .setAlpha(0.8)
+      .setDepth(DEPTH.player - 2);
   }
 
   private gameOver(): void {
