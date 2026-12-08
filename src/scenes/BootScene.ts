@@ -132,11 +132,16 @@ export class TitleScene extends Phaser.Scene {
       .text(
         centerX,
         444,
-        'A / D or ← →   move        SPACE   jump        ESC   pause        ~   tuning',
+        [
+          'A / D or ← →  move     SPACE  jump     SHIFT  glitch dash     X  rewind',
+          'ESC  pause     ~  tuning     M  mute     C  CRT scanlines',
+        ].join('\n'),
         {
           fontFamily: GAME.MONO,
           fontSize: '13px',
           color: '#dbe7ff',
+          align: 'center',
+          lineSpacing: 6,
         },
       )
       .setOrigin(0.5);

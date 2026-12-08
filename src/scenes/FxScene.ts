@@ -1,5 +1,6 @@
 import Phaser from 'phaser';
 import { GAME, SCENES } from '@/config/game';
+import { synth } from '@/core/audio';
 import { loadCrtEnabled, saveCrtEnabled } from '@/core/fx';
 
 const VIGNETTE = 'fx-vignette';
@@ -8,7 +9,8 @@ const SCANLINES = 'fx-scanlines';
 /**
  * A screen-space overlay that sits above every other scene: a soft vignette
  * plus an optional CRT scanline layer (toggle with C, remembered between
- * visits).
+ * visits). It also owns the global mute key (M), since it is the one scene
+ * that is always running.
  *
  * It is a scene of its own so Title, Level Select, Game, HUD and Pause all get
  * the same look without each one knowing about it. It has no interactive
@@ -17,6 +19,7 @@ const SCANLINES = 'fx-scanlines';
 export class FxScene extends Phaser.Scene {
   private scanlines?: Phaser.GameObjects.TileSprite;
   private crt = true;
+  private status?: Phaser.GameObjects.Text;
 
   constructor() {
     super(SCENES.FX);
@@ -46,6 +49,29 @@ export class FxScene extends Phaser.Scene {
     });
 
     this.input.keyboard?.on('keydown-C', () => this.toggleCrt());
+    this.input.keyboard?.on('keydown-M', () => {
+      const muted = synth.toggleMute();
+      this.flashStatus(muted ? 'SOUND OFF  [M]' : 'SOUND ON  [M]');
+    });
+
+    this.status = this.add
+      .text(GAME.WIDTH - 14, GAME.HEIGHT - 12, '', {
+        fontFamily: GAME.MONO,
+        fontSize: '12px',
+        color: '#7ef2ff',
+        backgroundColor: '#0b1220cc',
+        padding: { x: 6, y: 3 },
+      })
+      .setOrigin(1, 1)
+      .setAlpha(0);
+  }
+
+  /** A small corner notice for the global toggles (C, M). */
+  private flashStatus(text: string): void {
+    if (!this.status) return;
+    this.tweens.killTweensOf(this.status);
+    this.status.setText(text).setAlpha(1);
+    this.tweens.add({ targets: this.status, alpha: 0, delay: 1100, duration: 400 });
   }
 
   override update(_time: number, delta: number): void {
@@ -61,6 +87,7 @@ export class FxScene extends Phaser.Scene {
     this.crt = !this.crt;
     this.scanlines?.setVisible(this.crt);
     saveCrtEnabled(this.crt);
+    this.flashStatus(this.crt ? 'CRT ON  [C]' : 'CRT OFF  [C]');
   }
 
   private makeTextures(): void {

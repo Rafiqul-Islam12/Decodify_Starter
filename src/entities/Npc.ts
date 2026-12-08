@@ -1,5 +1,6 @@
 import Phaser from 'phaser';
 import { DEPTH, GAME } from '@/config/game';
+import { bus } from '@/core/EventBus';
 import { TEX } from '@/core/textures';
 import type { GameScene } from '@/scenes/GameScene';
 
@@ -73,6 +74,7 @@ export class Npc extends Phaser.Physics.Arcade.Sprite {
     const line = this.lines[this.lineIndex % this.lines.length];
     this.lineIndex += 1;
     this.showBubble(line);
+    bus.emit('sfx', { name: 'terminal' });
   }
 
   private showBubble(line: string): void {

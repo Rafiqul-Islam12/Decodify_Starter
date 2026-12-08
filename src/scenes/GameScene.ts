@@ -217,6 +217,7 @@ export class GameScene extends Phaser.Scene {
   private handleCoin(coin: Coin): void {
     if (!coin.collect()) return;
     gameState.addCoin();
+    bus.emit('sfx', { name: 'coin' });
     this.burst(coin.x, coin.y, 0xffd166, 6);
   }
 
@@ -230,12 +231,14 @@ export class GameScene extends Phaser.Scene {
       enemy.kill();
       player.bounce();
       gameState.addScore(enemy.points);
+      bus.emit('sfx', { name: 'stomp' });
       this.burst(enemy.x, enemy.y, 0x9a6cff, 8);
       this.cameras.main.shake(70, 0.0035);
       return;
     }
 
     if (!player.hurt(enemy.x, this.time.now)) return;
+    bus.emit('sfx', { name: 'hurt' });
     this.burst(player.x, player.y, 0xff6b6b, 5);
     if (!gameState.loseLife()) this.gameOver();
   }
@@ -246,6 +249,7 @@ export class GameScene extends Phaser.Scene {
     if (player.body.velocity.y < -50 || !spring.canTrigger()) return;
     spring.trigger();
     player.springBounce();
+    bus.emit('sfx', { name: 'spring' });
     this.burst(spring.x, spring.y - 8, 0xff8ba5, 6);
   }
 
@@ -313,6 +317,7 @@ export class GameScene extends Phaser.Scene {
 
     this.burst(this.player.x, this.player.y - 24, 0x7ef2d0, 18);
     this.cameras.main.flash(180, 255, 255, 255);
+    bus.emit('sfx', { name: 'complete' });
 
     this.time.delayedCall(550, () => this.finishRun('complete'));
   }

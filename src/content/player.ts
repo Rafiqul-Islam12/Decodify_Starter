@@ -87,6 +87,8 @@ export class Patch extends Player {
   private ghostIndex = 0;
   private readyFlashPending = false;
   private history: Snapshot[] = [];
+  private wasAirborne = false;
+  private peakFall = 0;
 
   get isDashing(): boolean {
     return this.dashing;
@@ -105,9 +107,23 @@ export class Patch extends Player {
     }
 
     const wantsDash = input.consumeDash();
-    if (this.body.blocked.down) this.airDashReady = true;
+    const onGround = this.body.blocked.down;
+    if (onGround) this.airDashReady = true;
 
+    // Landing thud: only after a real fall, not every bump.
+    if (onGround && this.wasAirborne && this.peakFall > 260) bus.emit('sfx', { name: 'land' });
+    if (onGround) this.peakFall = 0;
+    else this.peakFall = Math.max(this.peakFall, this.body.velocity.y);
+    this.wasAirborne = !onGround;
+
+    const vyBefore = this.body.velocity.y;
     super.update(time, delta);
+
+    // Inside update() only a jump makes Patch move sharply upward (springs and
+    // stomps happen in physics callbacks), so a big upward change is a jump,
+    // even when a quick tap cuts it on the same frame.
+    const vy = this.body.velocity.y;
+    if (vy < -100 && vy < vyBefore - 150) bus.emit('sfx', { name: 'jump' });
 
     if (wantsDash) this.tryStartDash(time);
     if (this.dashing) this.updateDash(time);

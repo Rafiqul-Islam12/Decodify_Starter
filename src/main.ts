@@ -3,6 +3,7 @@ import Phaser from 'phaser';
 import '@/content';
 
 import { GAME } from '@/config/game';
+import { synth } from '@/core/audio';
 import { TUNING } from '@/config/physics';
 import { BootScene, PreloadScene, TitleScene } from '@/scenes/BootScene';
 import { FxScene } from '@/scenes/FxScene';
@@ -55,5 +56,8 @@ declare global {
 }
 
 window.__DECODIFY__ = game;
+
+// Procedural audio: waits for the first key press / tap, then listens to 'sfx'.
+synth.init();
 
 export default game;
