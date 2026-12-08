@@ -86,7 +86,7 @@ export class HudScene extends Phaser.Scene {
       .on('pointerdown', () => this.pauseGame());
 
     this.toast = this.add
-      .text(GAME.WIDTH / 2, GAME.HEIGHT - 74, '', {
+      .text(GAME.WIDTH / 2, HUD_BAR_HEIGHT + 30, '', {
         fontFamily: GAME.FONT,
         fontSize: '16px',
         color: '#ffffff',
