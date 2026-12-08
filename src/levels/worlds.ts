@@ -62,12 +62,17 @@ export function getLevel(id: string): LevelDef | undefined {
   return [...allLevels(), SECRET_LEVEL].find((level) => level.id === id);
 }
 
+/** The campaign order (worlds only; runtime and secret levels have no "next"). */
+export function campaignLevels(): LevelDef[] {
+  return WORLDS.flatMap((world) => world.levels);
+}
+
 export function nextLevel(id: string): LevelDef | undefined {
-  const levels = allLevels();
+  const levels = campaignLevels();
   const index = levels.findIndex((level) => level.id === id);
   return index >= 0 ? levels[index + 1] : undefined;
 }
 
 export function levelNumber(id: string): number {
-  return allLevels().findIndex((level) => level.id === id) + 1;
+  return campaignLevels().findIndex((level) => level.id === id) + 1;
 }
