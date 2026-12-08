@@ -24,13 +24,18 @@ const CAPTURED = new Set([
   ...NOCLIP_KEYS,
 ]);
 
+export type TouchAction = 'left' | 'right' | 'jump' | 'dash' | 'rewind' | 'interact';
+
 class InputManager {
   private held = new Set<string>();
   private jumpQueued = false;
   private dashQueued = false;
   private rewindQueued = false;
   private noclipQueued = false;
+  private interactQueued = false;
   private touch = { left: false, right: false, jump: false };
+  /** While true (typing into a terminal), gameplay keys are not captured. */
+  private typing = false;
 
   constructor() {
     if (typeof window === 'undefined') return;
@@ -40,6 +45,7 @@ class InputManager {
   }
 
   private onKeyDown = (event: KeyboardEvent): void => {
+    if (this.typing) return;
     if (CAPTURED.has(event.code)) {
       event.preventDefault();
       if (event.repeat) return;
@@ -111,10 +117,35 @@ class InputManager {
     return true;
   }
 
+  /** Returns true exactly once per touch "E" (open the terminal in reach). */
+  consumeInteract(): boolean {
+    if (!this.interactQueued) return false;
+    this.interactQueued = false;
+    return true;
+  }
+
   /** Called by on-screen touch buttons. */
-  setTouch(action: 'left' | 'right' | 'jump', down: boolean): void {
-    this.touch[action] = down;
-    if (action === 'jump' && down) this.jumpQueued = true;
+  setTouch(action: TouchAction, down: boolean): void {
+    if (action === 'left' || action === 'right' || action === 'jump') this.touch[action] = down;
+    if (!down) return;
+    if (action === 'jump') this.jumpQueued = true;
+    if (action === 'dash') this.dashQueued = true;
+    if (action === 'rewind') this.rewindQueued = true;
+    if (action === 'interact') this.interactQueued = true;
+  }
+
+  /**
+   * Text entry mode (the Patch Terminal command line): letters are text, not
+   * moves, and global toggles (C, M) stand down. Held keys are dropped.
+   */
+  setTyping(on: boolean): void {
+    this.typing = on;
+    this.held.clear();
+    this.clearTransient();
+  }
+
+  get isTyping(): boolean {
+    return this.typing;
   }
 
   /** Drop transient state between levels so a held key does not leak. */
@@ -123,6 +154,7 @@ class InputManager {
     this.dashQueued = false;
     this.rewindQueued = false;
     this.noclipQueued = false;
+    this.interactQueued = false;
   }
 
   destroy(): void {
