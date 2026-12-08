@@ -4,6 +4,7 @@ import { CmdFragment } from '@/entities/CmdFragment';
 import { Coin } from '@/entities/Coin';
 import { DevComment } from '@/entities/DevComment';
 import { FakeWall } from '@/entities/FakeWall';
+import { HudFall } from '@/entities/HudFall';
 import { Firewall } from '@/entities/Firewall';
 import { MemoryLeak } from '@/entities/MemoryLeak';
 import { GravityZone } from '@/entities/GravityZone';
@@ -191,3 +192,14 @@ registerEntity(
       Number(spec.part ?? 0),
     ),
 );
+
+/** Passing column `x` drops the HUD level name onto tile (`landX`, `landY`). */
+registerEntity('hud.fall', (scene, spec) => {
+  const size = scene.level.tileSize;
+  return new HudFall(
+    scene,
+    spec.x,
+    (Number(spec.landX) + 0.5) * size,
+    Number(spec.landY) * size,
+  );
+});

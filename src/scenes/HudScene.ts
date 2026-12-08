@@ -59,7 +59,7 @@ export class HudScene extends Phaser.Scene {
       .setOrigin(0, 0.5)
       .setDepth(DEPTH.hud);
 
-    this.add
+    const title = this.add
       .text(GAME.WIDTH / 2, 9, level?.name ?? '', {
         fontFamily: GAME.FONT,
         fontSize: '17px',
@@ -118,6 +118,7 @@ export class HudScene extends Phaser.Scene {
       bus.on('score:changed', () => this.refreshStats()),
       bus.on('lives:changed', () => this.refreshStats()),
       bus.on('toast', ({ text }) => this.showToast(text)),
+      bus.on('hud:title-drop', () => title.setVisible(false)),
       bus.on('dash:changed', ({ ready }) => this.setDash(ready)),
       bus.on('rewind:changed', ({ charges }) => this.setRewinds(charges)),
     );

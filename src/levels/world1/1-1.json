@@ -168,8 +168,8 @@
     },
     {
       "type": "dev.comment",
-      "x": 53,
-      "y": 8,
+      "x": 11,
+      "y": 9,
       "text": "that title up there is only a string..."
     },
     {
@@ -192,6 +192,13 @@
       "y": 8,
       "command": "secret",
       "part": 2
+    },
+    {
+      "type": "hud.fall",
+      "x": 12,
+      "y": 14,
+      "landX": 16,
+      "landY": 12
     }
   ]
 }

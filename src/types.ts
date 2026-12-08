@@ -108,6 +108,8 @@ export interface GameEvents {
   'level:complete': { levelId: string; coins: number; score: number; lives: number };
   'game:over': { levelId: string; coins: number; score: number };
   toast: { text: string };
+  /** The level name left the HUD to become a platform. */
+  'hud:title-drop': { levelId: string };
   'tuning:changed': { key: string; value: number };
 }
 

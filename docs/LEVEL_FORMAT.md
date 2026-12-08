@@ -158,6 +158,10 @@ with; the others cost code tokens (coins), paid once.
 | `platform.moving` | add `id` to make it hackable. Prop: `speed` (0 = stopped)          |
 | `hazard.firewall` | Laser. `dir` `"v"`/`"h"`, `length` (tiles); `onMs`+`offMs` to blink (`offMs` 0 = always on), `offsetMs`; `sweep` (tiles) + `speed` to move; `id` for terminals. Prop: `enabled` |
 | `hazard.leak`     | MemoryLeak goo across the whole level. `y` = starting surface row, `speed` px/s, `delayMs`; `id` for terminals. Prop: `speed` |
+| `dev.comment`     | Wall comment that decodes when Patch is near. `text` |
+| `fake.wall`       | Hidden passage. `x,y` top-left tile, `w`, `h` |
+| `cmd.fragment`    | `command` "noclip"/"secret", `part` index |
+| `hud.fall`        | Passing column `x` drops the level name to tile `landX`,`landY` as a platform |
 
 ```json
 { "type": "terminal", "x": 11, "y": 14, "target": "bridge", "prop": "solid",
