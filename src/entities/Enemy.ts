@@ -14,6 +14,8 @@ export abstract class Enemy extends Phaser.Physics.Arcade.Sprite {
 
   alive = true;
   points = 100;
+  /** Scene time until which touching this enemy does nothing (fresh spawns). */
+  harmlessUntil = 0;
   /** How fast the enemy patrols, px/s. */
   speed = 60;
 

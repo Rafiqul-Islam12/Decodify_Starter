@@ -28,6 +28,7 @@ export const TEX = {
   tileOneway: 'tile-oneway',
   checkpoint: 'checkpoint',
   terminal: 'terminal',
+  forkBomb: 'forkbomb',
   tileData: 'tile-data',
   arrow: 'arrow',
   tileCorrupt: 'tile-corrupt',
@@ -597,6 +598,43 @@ function drawArrow(ctx: Ctx): void {
   ctx.stroke();
 }
 
+/** ForkBomb: a spiky orange process with a fork glyph. Two 32×32 frames. */
+function drawForkBomb(ctx: Ctx): void {
+  ctx.clearRect(0, 0, 64, 32);
+  const frame = (ox: number, pulse: number) => {
+    // spikes
+    ctx.strokeStyle = '#ff9f1c';
+    ctx.lineWidth = 2;
+    for (let i = 0; i < 8; i++) {
+      const a = (Math.PI / 4) * i;
+      const len = 14 + (i % 2 === pulse ? 2 : 0);
+      ctx.beginPath();
+      ctx.moveTo(ox + 16 + Math.cos(a) * 9, 19 + Math.sin(a) * 9);
+      ctx.lineTo(ox + 16 + Math.cos(a) * len, 19 + Math.sin(a) * len);
+      ctx.stroke();
+    }
+    // core
+    circle(ctx, ox + 16, 19, 11);
+    ctx.fillStyle = '#ff9f1c';
+    ctx.fill();
+    circle(ctx, ox + 16, 19, 8 - pulse);
+    ctx.fillStyle = '#2a1500';
+    ctx.fill();
+    // fork glyph: one line splitting into two
+    ctx.strokeStyle = '#ffe14d';
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.moveTo(ox + 16, 25);
+    ctx.lineTo(ox + 16, 19);
+    ctx.lineTo(ox + 11, 14);
+    ctx.moveTo(ox + 16, 19);
+    ctx.lineTo(ox + 21, 14);
+    ctx.stroke();
+  };
+  frame(0, 0);
+  frame(32, 1);
+}
+
 /* ------------------------------------------------------------------- entry */
 
 export function createGameTextures(scene: Phaser.Scene): void {
@@ -629,6 +667,8 @@ export function createGameTextures(scene: Phaser.Scene): void {
   makeCanvas(scene, TEX.terminal, 36, 40, drawTerminal);
   makeCanvas(scene, TEX.tileData, 32, 32, drawDataBlock);
   makeCanvas(scene, TEX.arrow, 32, 32, drawArrow);
+  makeCanvas(scene, TEX.forkBomb, 64, 32, drawForkBomb);
+  addStripFrames(scene, TEX.forkBomb, 2, 32);
   makeCanvas(scene, TEX.checkpoint, 64, 48, drawCheckpoint);
   addStripFrames(scene, TEX.checkpoint, 2, 32, 48);
 }

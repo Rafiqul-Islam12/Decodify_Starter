@@ -112,6 +112,11 @@
       "y": 14
     },
     {
+      "type": "enemy.forkbomb",
+      "x": 34,
+      "y": 14
+    },
+    {
       "type": "terminal",
       "x": 37,
       "y": 14,
@@ -298,6 +303,11 @@
     {
       "type": "coin",
       "x": 100,
+      "y": 14
+    },
+    {
+      "type": "enemy.forkbomb",
+      "x": 101,
       "y": 14
     },
     {

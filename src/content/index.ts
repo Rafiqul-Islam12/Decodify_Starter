@@ -9,6 +9,7 @@ import { Goal } from '@/entities/Goal';
 import { MovingPlatform } from '@/entities/MovingPlatform';
 import { Npc } from '@/entities/Npc';
 import { Walker } from '@/entities/enemies/Walker';
+import { ForkBomb } from '@/entities/enemies/ForkBomb';
 
 /**
  * ┌──────────────────────────────────────────────────────────────────┐
@@ -59,6 +60,9 @@ registerEntity('npc.keeper', (scene, spec) => {
 
 /** Save terminal: death respawns here instead of restarting the level. */
 registerEntity('checkpoint', (scene, spec) => new Checkpoint(scene, spec.x, spec.y));
+
+/** Splits into two small copies when stomped. */
+registerEntity('enemy.forkbomb', (scene, spec) => new ForkBomb(scene, spec.x, spec.y));
 
 /** Patch Terminal: rewrites a property of every object sharing its `target` id. */
 registerEntity('terminal', (scene, spec) => {

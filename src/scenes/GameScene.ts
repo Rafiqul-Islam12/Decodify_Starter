@@ -244,7 +244,7 @@ export class GameScene extends Phaser.Scene {
   }
 
   private handleEnemy(enemy: Enemy): void {
-    if (!enemy.alive) return;
+    if (!enemy.alive || this.time.now < enemy.harmlessUntil) return;
 
     const player = this.player;
     // "Stomping" means landing on it in the direction Patch is falling.
