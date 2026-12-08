@@ -3,7 +3,7 @@ import { DEPTH, GAME, SCENES } from '@/config/game';
 import { bus } from '@/core/EventBus';
 import { TEX } from '@/core/textures';
 import { getLevel } from '@/levels/worlds';
-import { gameState } from '@/systems/GameState';
+import { REWINDS_PER_LEVEL, gameState } from '@/systems/GameState';
 import { TouchControls } from '@/ui/TouchControls';
 
 /**
@@ -17,6 +17,8 @@ export class HudScene extends Phaser.Scene {
   private scoreText!: Phaser.GameObjects.Text;
   private livesText!: Phaser.GameObjects.Text;
   private toast!: Phaser.GameObjects.Text;
+  private dashText!: Phaser.GameObjects.Text;
+  private rewindText!: Phaser.GameObjects.Text;
   private touch?: TouchControls;
   private unsubscribers: Array<() => void> = [];
   private levelId = '';
@@ -89,11 +91,23 @@ export class HudScene extends Phaser.Scene {
 
     this.refreshStats();
 
+    // Ability row: dash readiness and rewind charges, fed by the bus.
+    this.dashText = this.add
+      .text(18, 66, '', { fontFamily: GAME.MONO, fontSize: '12px', color: '#ff7ac6' })
+      .setDepth(DEPTH.hud);
+    this.rewindText = this.add
+      .text(150, 66, '', { fontFamily: GAME.MONO, fontSize: '12px', color: '#38f8ff' })
+      .setDepth(DEPTH.hud);
+    this.setDash(true);
+    this.setRewinds(gameState.rewinds);
+
     this.unsubscribers.push(
       bus.on('coins:changed', () => this.refreshStats()),
       bus.on('score:changed', () => this.refreshStats()),
       bus.on('lives:changed', () => this.refreshStats()),
       bus.on('toast', ({ text }) => this.showToast(text)),
+      bus.on('dash:changed', ({ ready }) => this.setDash(ready)),
+      bus.on('rewind:changed', ({ charges }) => this.setRewinds(charges)),
     );
 
     if (level?.hint) {
@@ -118,6 +132,18 @@ export class HudScene extends Phaser.Scene {
     const filled = '♥'.repeat(gameState.lives);
     const empty = '♡'.repeat(Math.max(0, 3 - gameState.lives));
     this.livesText.setText(filled + empty);
+  }
+
+  private setDash(ready: boolean): void {
+    this.dashText
+      .setText(ready ? 'SHIFT dash ▮' : 'SHIFT dash ▯')
+      .setColor(ready ? '#ff7ac6' : '#6b4a5e');
+  }
+
+  private setRewinds(charges: number): void {
+    const filled = '◆'.repeat(Math.max(0, charges));
+    const empty = '◇'.repeat(Math.max(0, REWINDS_PER_LEVEL - charges));
+    this.rewindText.setText(`X rewind ${filled}${empty}`).setColor(charges > 0 ? '#38f8ff' : '#4a6470');
   }
 
   private showToast(text: string): void {

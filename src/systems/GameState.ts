@@ -1,5 +1,7 @@
 import { bus } from '@/core/EventBus';
 
+export const REWINDS_PER_LEVEL = 3;
+
 /**
  * Run state that must survive a scene restart: lives, coins, score.
  *
@@ -14,6 +16,8 @@ class GameState {
   /** Coins collected in the current level (saved as the level best). */
   levelCoins = 0;
   currentLevelId = '';
+  /** Rewind charges left in this attempt at the level. */
+  rewinds = REWINDS_PER_LEVEL;
 
   startRun(levelId: string): void {
     this.lives = 3;
@@ -26,6 +30,16 @@ class GameState {
   startLevel(levelId: string): void {
     this.currentLevelId = levelId;
     this.levelCoins = 0;
+    this.rewinds = REWINDS_PER_LEVEL;
+    bus.emit('rewind:changed', { charges: this.rewinds });
+  }
+
+  /** Spend one rewind charge. Returns false when there are none left. */
+  useRewind(): boolean {
+    if (this.rewinds <= 0) return false;
+    this.rewinds -= 1;
+    bus.emit('rewind:changed', { charges: this.rewinds });
+    return true;
   }
 
   addCoin(): void {
@@ -53,6 +67,7 @@ class GameState {
     this.score = 0;
     this.levelCoins = 0;
     this.currentLevelId = '';
+    this.rewinds = REWINDS_PER_LEVEL;
   }
 }
 

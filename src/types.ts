@@ -92,6 +92,8 @@ export type SfxName =
 export interface GameEvents {
   sfx: { name: SfxName };
   'checkpoint:activated': { x: number; y: number };
+  'rewind:changed': { charges: number };
+  'dash:changed': { ready: boolean };
   'coins:changed': { coins: number };
   'lives:changed': { lives: number };
   'score:changed': { score: number };

@@ -3,6 +3,7 @@ import { DEPTH } from '@/config/game';
 import { TUNING } from '@/config/physics';
 import { bus } from '@/core/EventBus';
 import { Player } from '@/entities/Player';
+import { gameState } from '@/systems/GameState';
 import { input } from '@/systems/InputManager';
 import type { GameScene } from '@/scenes/GameScene';
 
@@ -49,6 +50,20 @@ const MAX_PHASE_MS = 900;
 const GHOST_EVERY_MS = 24;
 const GHOST_TINTS = [0xff3d9e, 0x38f8ff];
 
+/** How far back a rewind reaches, ms. */
+export const REWIND_WINDOW_MS = 2000;
+/** A rewind needs at least this much recorded history to be worth spending a charge. */
+const REWIND_MIN_MS = 250;
+
+interface Snapshot {
+  t: number;
+  x: number;
+  y: number;
+  vx: number;
+  vy: number;
+  flipX: boolean;
+}
+
 /**
  * Patch, the debugger.
  *
@@ -56,6 +71,10 @@ const GHOST_TINTS = [0xff3d9e, 0x38f8ff];
  * dashing Patch "phases" and passes through `corrupt` tiles. One dash per
  * airtime; landing refills it. Speed, length and cooldown live in TUNING, so
  * they can be hacked live.
+ *
+ * Rewind (X): Patch records the last two seconds of its own state and can
+ * jump back to the oldest snapshot. Three charges per level attempt
+ * (`gameState.rewinds`).
  */
 export class Patch extends Player {
   private dashing = false;
@@ -67,6 +86,7 @@ export class Patch extends Player {
   private lastGhostAt = 0;
   private ghostIndex = 0;
   private readyFlashPending = false;
+  private history: Snapshot[] = [];
 
   get isDashing(): boolean {
     return this.dashing;
@@ -79,6 +99,11 @@ export class Patch extends Player {
   override update(time: number, delta: number): void {
     if (this.dead) return;
 
+    if (input.consumeRewind()) {
+      this.tryRewind(time);
+      return;
+    }
+
     const wantsDash = input.consumeDash();
     if (this.body.blocked.down) this.airDashReady = true;
 
@@ -89,11 +114,82 @@ export class Patch extends Player {
 
     if (this.readyFlashPending && !this.dashing && time >= this.cooldownUntil) {
       this.readyFlashPending = false;
+      bus.emit('dash:changed', { ready: true });
       this.setTintFill(0xffffff);
       this.scene.time.delayedCall(60, () => {
         if (!this.dead) this.clearTint();
       });
     }
+
+    this.record(time);
+  }
+
+  /* ------------------------------------------------------------ rewind */
+
+  private record(time: number): void {
+    this.history.push({
+      t: time,
+      x: this.x,
+      y: this.y,
+      vx: this.body.velocity.x,
+      vy: this.body.velocity.y,
+      flipX: this.flipX,
+    });
+    const cutoff = time - REWIND_WINDOW_MS;
+    while (this.history.length > 0 && this.history[0].t < cutoff) this.history.shift();
+  }
+
+  private tryRewind(time: number): void {
+    const oldest = this.history[0];
+    if (!oldest || time - oldest.t < REWIND_MIN_MS) {
+      bus.emit('sfx', { name: 'denied' });
+      return;
+    }
+    if (!gameState.useRewind()) {
+      bus.emit('sfx', { name: 'denied' });
+      bus.emit('toast', { text: 'No rewind charges left in this attempt.' });
+      return;
+    }
+
+    if (this.dashing) {
+      this.dashing = false;
+      this.body.setAllowGravity(true);
+    }
+
+    this.drawRewindTrail();
+
+    this.body.reset(oldest.x, oldest.y);
+    this.body.setVelocity(oldest.vx, oldest.vy);
+    this.setFlipX(oldest.flipX);
+    this.history = [];
+    // A short grace window: you rewound *away* from danger.
+    this.invulnUntil = Math.max(this.invulnUntil, time + 450);
+
+    const cam = this.scene.cameras.main;
+    cam.flash(220, 56, 248, 255);
+    cam.shake(120, 0.004);
+    bus.emit('sfx', { name: 'rewind' });
+  }
+
+  /** Cyan afterimages along the rewound path, fading from newest to oldest. */
+  private drawRewindTrail(): void {
+    const samples = this.history.filter((_, i) => i % 5 === 0);
+    samples.forEach((snap, i) => {
+      const ghost = this.scene.add
+        .image(snap.x, snap.y, this.texture.key, this.frame.name)
+        .setFlipX(snap.flipX)
+        .setTint(0x38f8ff)
+        .setAlpha(0.15 + 0.5 * (i / Math.max(1, samples.length)))
+        .setDepth(DEPTH.player - 1)
+        .setBlendMode(Phaser.BlendModes.ADD);
+      this.scene.tweens.add({
+        targets: ghost,
+        alpha: 0,
+        delay: (samples.length - i) * 12,
+        duration: 320,
+        onComplete: () => ghost.destroy(),
+      });
+    });
   }
 
   private tryStartDash(time: number): void {
@@ -111,6 +207,7 @@ export class Patch extends Player {
     this.setFlipX(this.dashDir < 0);
     this.scene.cameras.main.shake(60, 0.002);
     bus.emit('sfx', { name: 'dash' });
+    bus.emit('dash:changed', { ready: false });
   }
 
   private updateDash(time: number): void {
@@ -140,7 +237,7 @@ export class Patch extends Player {
     this.body.setAllowGravity(true);
     this.body.setVelocityX(this.dashDir * TUNING.maxRun);
     this.cooldownUntil = time + TUNING.dashCooldownMs;
-    this.readyFlashPending = TUNING.dashCooldownMs > 120;
+    this.readyFlashPending = true;
   }
 
   /** An afterimage: the current frame, tinted, fading out where Patch was. */
@@ -171,8 +268,11 @@ export class Patch extends Player {
     this.dashing = false;
     this.airDashReady = true;
     this.cooldownUntil = 0;
+    this.readyFlashPending = false;
+    this.history = [];
     this.body.setAllowGravity(true);
     super.revive(x, y, time);
+    bus.emit('dash:changed', { ready: true });
   }
 }
 

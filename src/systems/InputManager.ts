@@ -11,13 +11,22 @@ const RIGHT_KEYS = ['ArrowRight', 'KeyD'];
 const DOWN_KEYS = ['ArrowDown', 'KeyS'];
 const JUMP_KEYS = ['Space', 'KeyZ', 'KeyW', 'ArrowUp'];
 const DASH_KEYS = ['ShiftLeft', 'ShiftRight'];
+const REWIND_KEYS = ['KeyX'];
 
-const CAPTURED = new Set([...LEFT_KEYS, ...RIGHT_KEYS, ...DOWN_KEYS, ...JUMP_KEYS, ...DASH_KEYS]);
+const CAPTURED = new Set([
+  ...LEFT_KEYS,
+  ...RIGHT_KEYS,
+  ...DOWN_KEYS,
+  ...JUMP_KEYS,
+  ...DASH_KEYS,
+  ...REWIND_KEYS,
+]);
 
 class InputManager {
   private held = new Set<string>();
   private jumpQueued = false;
   private dashQueued = false;
+  private rewindQueued = false;
   private touch = { left: false, right: false, jump: false };
 
   constructor() {
@@ -34,6 +43,7 @@ class InputManager {
       this.held.add(event.code);
       if (JUMP_KEYS.includes(event.code)) this.jumpQueued = true;
       if (DASH_KEYS.includes(event.code)) this.dashQueued = true;
+      if (REWIND_KEYS.includes(event.code)) this.rewindQueued = true;
     }
   };
 
@@ -83,6 +93,13 @@ class InputManager {
     return true;
   }
 
+  /** Returns true exactly once per rewind press (X). */
+  consumeRewind(): boolean {
+    if (!this.rewindQueued) return false;
+    this.rewindQueued = false;
+    return true;
+  }
+
   /** Called by on-screen touch buttons. */
   setTouch(action: 'left' | 'right' | 'jump', down: boolean): void {
     this.touch[action] = down;
@@ -93,6 +110,7 @@ class InputManager {
   clearTransient(): void {
     this.jumpQueued = false;
     this.dashQueued = false;
+    this.rewindQueued = false;
   }
 
   destroy(): void {

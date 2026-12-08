@@ -36,7 +36,7 @@ export class Player extends Phaser.Physics.Arcade.Sprite {
   private coyote = 0;
   private buffer = 0;
   private jumpCutDone = true;
-  private invulnUntil = 0;
+  protected invulnUntil = 0;
   private facing = 1;
 
   constructor(scene: Phaser.Scene, x: number, y: number, spec: PlayerSpec) {
