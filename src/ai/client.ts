@@ -30,6 +30,8 @@ const MAX_IN_FLIGHT = 2;
 let status: AiStatus = 'unknown';
 let offlineUntil = 0;
 let inFlight = 0;
+/** Test hook override for `aiConfigured()`. */
+let configuredOverride: boolean | undefined;
 
 function now(): number {
   return typeof performance !== 'undefined' ? performance.now() : Date.now();
@@ -47,13 +49,25 @@ export function aiStatus(): AiStatus {
   return status;
 }
 
-/** True when it is worth trying the network right now (not in the cool-down). */
+/**
+ * True when `.env.local` sets a gateway URL or key. With nothing configured the
+ * game never touches the network, so a plain `npm run dev` shows zero console
+ * errors and runs entirely on the offline fallbacks.
+ */
+export function aiConfigured(): boolean {
+  if (configuredOverride !== undefined) return configuredOverride;
+  return env('VITE_AI_BASE_URL') !== undefined || env('VITE_AI_API_KEY') !== undefined;
+}
+
+/** True when it is worth trying the network right now (configured, not in the cool-down). */
 export function aiAvailable(): boolean {
+  if (!aiConfigured()) return false;
   return status !== 'offline' || now() >= offlineUntil;
 }
 
 /** Test hook: forget everything learned about the gateway. */
-export function resetAiStatus(next: AiStatus = 'unknown'): void {
+export function resetAiStatus(next: AiStatus = 'unknown', configured: boolean | undefined = true): void {
+  configuredOverride = configured;
   status = next;
   offlineUntil = next === 'offline' ? now() + OFFLINE_COOLDOWN_MS : 0;
   inFlight = 0;
@@ -152,7 +166,7 @@ export async function ask(prompt: string, options: AskOptions = {}): Promise<str
  * HUD's "ECHO: online / offline cache" tag.
  */
 export async function probeAi(timeoutMs = 4000): Promise<AiStatus> {
-  if (typeof fetch === 'undefined') {
+  if (typeof fetch === 'undefined' || !aiConfigured()) {
     setStatus('offline');
     return status;
   }

@@ -1,5 +1,5 @@
-import { afterEach, beforeEach, describe, expect, it } from 'vitest';
-import { aiAvailable, extractJson, resetAiStatus } from '@/ai/client';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { aiAvailable, ask, extractJson, probeAi, resetAiStatus } from '@/ai/client';
 import {
   AssistState,
   DIRECTOR_LIMITS,
@@ -389,5 +389,22 @@ describe('Glitch Director', () => {
     expect(state.due('x5', 6)).toBe(true);
     state.mark('x5', 6);
     expect(state.due('x5', 20)).toBe(false);
+  });
+});
+
+describe('client without a configured gateway', () => {
+  afterEach(() => {
+    vi.unstubAllGlobals();
+    resetAiStatus();
+  });
+
+  it('never touches the network and reports offline', async () => {
+    const fetchSpy = vi.fn();
+    vi.stubGlobal('fetch', fetchSpy);
+    resetAiStatus('unknown', false);
+    expect(aiAvailable()).toBe(false);
+    expect(await ask('hello')).toBeNull();
+    expect(await probeAi()).toBe('offline');
+    expect(fetchSpy).not.toHaveBeenCalled();
   });
 });
