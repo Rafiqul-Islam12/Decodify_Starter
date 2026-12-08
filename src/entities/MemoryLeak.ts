@@ -59,6 +59,8 @@ export class MemoryLeak implements Hackable {
       armed ||= scene.player.x >= triggerX;
       this.update(armed ? delta : 0);
     });
+    // Feet are ~12 px below Patch's centre; keep a little extra room.
+    scene.addLethalProbe((_x, y) => y + 36 >= this.model.surface);
     scene.addRespawnHook((_x, respawnY) => {
       this.model.pushBack(respawnY);
       this.update(0);

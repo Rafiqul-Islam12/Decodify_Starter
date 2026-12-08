@@ -39,3 +39,21 @@ describe('RewindBuffer', () => {
     expect(buffer.target(900)).toBeUndefined();
   });
 });
+
+describe('RewindBuffer safe target', () => {
+  it('skips snapshots that are no longer safe (e.g. now under the goo)', () => {
+    const buffer = new RewindBuffer(2000, 250);
+    for (let t = 0; t <= 1000; t += 100) {
+      buffer.record({ t, x: t, y: 1000 - t, vx: 0, vy: 0, flipX: false });
+    }
+    // Goo surface at y=600: anything with y >= 600 - margin is unsafe.
+    const target = buffer.target(1000, (s) => s.y < 560);
+    expect(target?.t).toBe(500);
+  });
+
+  it('returns nothing when every old-enough snapshot is unsafe', () => {
+    const buffer = new RewindBuffer(2000, 250);
+    for (let t = 0; t <= 1000; t += 100) buffer.record({ t, x: 0, y: 0, vx: 0, vy: 0, flipX: false });
+    expect(buffer.target(1000, () => false)).toBeUndefined();
+  });
+});

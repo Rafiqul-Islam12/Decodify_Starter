@@ -214,7 +214,9 @@ export class Patch extends Player {
   }
 
   private tryRewind(time: number): void {
-    const oldest = this.history.target(time);
+    // Never rewind into a spot the goo has risen over since.
+    const scene = this.scene as GameScene;
+    const oldest = this.history.target(time, (s) => !scene.isLethalAt(s.x, s.y));
     if (!oldest) {
       bus.emit('sfx', { name: 'denied' });
       return;

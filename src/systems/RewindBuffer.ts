@@ -34,10 +34,17 @@ export class RewindBuffer {
     while (this.history.length > 0 && this.history[0].t < cutoff) this.history.shift();
   }
 
-  /** Where a rewind at `time` would land, or undefined if there is too little history. */
-  target(time: number): Snapshot | undefined {
-    const oldest = this.history[0];
-    return oldest && time - oldest.t >= this.minMs ? oldest : undefined;
+  /**
+   * Where a rewind at `time` would land: the oldest snapshot that is old
+   * enough and that `safe` accepts (for example, not under the rising goo).
+   * Undefined if there is too little (safe) history.
+   */
+  target(time: number, safe: (snapshot: Snapshot) => boolean = () => true): Snapshot | undefined {
+    for (const snapshot of this.history) {
+      if (time - snapshot.t < this.minMs) return undefined;
+      if (safe(snapshot)) return snapshot;
+    }
+    return undefined;
   }
 
   clear(): void {

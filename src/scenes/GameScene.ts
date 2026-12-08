@@ -64,6 +64,8 @@ export class GameScene extends Phaser.Scene {
   /** Per-frame callbacks from entities that are not self-updating sprites. */
   private tickers: Array<(delta: number) => void> = [];
   private respawnHooks: Array<(x: number, y: number) => void> = [];
+  /** Moving hazards that can say "this spot would kill Patch right now". */
+  private lethalProbes: Array<(x: number, y: number) => boolean> = [];
   /** Set by the last save terminal touched; undefined means "restart the level". */
   private respawnPoint?: { x: number; y: number };
   private tuning?: TuningPanel;
@@ -113,6 +115,7 @@ export class GameScene extends Phaser.Scene {
     };
     this.tickers = [];
     this.respawnHooks = [];
+    this.lethalProbes = [];
     this.hack = new HackSystem(this);
     this.respawnPoint = undefined;
 
@@ -168,6 +171,8 @@ export class GameScene extends Phaser.Scene {
 
     for (const tick of this.tickers) tick(delta);
     this.hack.update(delta);
+    // The touch "E" button (keyboard E is handled in bindKeys).
+    if (input.consumeInteract()) this.hack.openNearest();
     this.player.update(time, delta);
     this.carryRiders();
 
@@ -179,6 +184,16 @@ export class GameScene extends Phaser.Scene {
   /** Register an entity's per-frame update. Cleared when the level rebuilds. */
   addTicker(tick: (delta: number) => void): void {
     this.tickers.push(tick);
+  }
+
+  /** Register a check for "would standing here kill Patch right now?". */
+  addLethalProbe(probe: (x: number, y: number) => boolean): void {
+    this.lethalProbes.push(probe);
+  }
+
+  /** Used by Rewind so it never drops Patch back into the rising goo. */
+  isLethalAt(x: number, y: number): boolean {
+    return this.lethalProbes.some((probe) => probe(x, y));
   }
 
   /** Called just before Patch respawns at a save terminal. */
