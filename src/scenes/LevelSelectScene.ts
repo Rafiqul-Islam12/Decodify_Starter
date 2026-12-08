@@ -31,7 +31,7 @@ export class LevelSelectScene extends Phaser.Scene {
     createBackground(this, theme, GAME.WIDTH);
 
     this.add
-      .text(GAME.WIDTH / 2, 64, 'Choose a Level', {
+      .text(GAME.WIDTH / 2, 64, 'The Corrupted Kernel', {
         fontFamily: GAME.FONT,
         fontSize: '42px',
         fontStyle: 'bold',
@@ -42,7 +42,7 @@ export class LevelSelectScene extends Phaser.Scene {
       .setOrigin(0.5);
 
     this.add
-      .text(GAME.WIDTH / 2, 106, 'Beat a level to unlock the next one', {
+      .text(GAME.WIDTH / 2, 106, 'Repair a system layer to unlock the next one', {
         fontFamily: GAME.FONT,
         fontSize: '16px',
         color: '#e6f0ff',
@@ -52,7 +52,7 @@ export class LevelSelectScene extends Phaser.Scene {
     let worldIndex = 0;
     for (const world of WORLDS) {
       this.add
-        .text(GAME.WIDTH / 2, 168 + worldIndex * 210, world.name, {
+        .text(GAME.WIDTH / 2, 168 + worldIndex * 210, `World ${world.id}: system layers`, {
           fontFamily: GAME.MONO,
           fontSize: '14px',
           color: '#ffe9a8',

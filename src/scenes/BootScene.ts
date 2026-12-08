@@ -101,7 +101,7 @@ export class TitleScene extends Phaser.Scene {
       .setShadow(0, 6, '#00000055', 12);
 
     this.add
-      .text(centerX, 214, 'a platformer starter kit', {
+      .text(centerX, 214, 'The Corrupted Kernel', {
         fontFamily: GAME.FONT,
         fontSize: '20px',
         color: '#eaf3ff',

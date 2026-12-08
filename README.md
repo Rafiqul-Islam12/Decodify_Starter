@@ -1,4 +1,4 @@
-# Decodify: Decode December Online Preliminary Starter
+# Decodify: The Corrupted Kernel
 
 Decodify is a 2D Phaser 3 + TypeScript platformer starter kit for the **Decode December: Online Preliminary Hackathon** (5 hours, top 50 teams qualify for the Onsite Final).
 
