@@ -3,7 +3,7 @@
   "private": true,
   "version": "0.1.0",
   "type": "module",
-  "description": "Decodify: a playable, hackable 2D platformer starter kit for the Decode December Online Preliminary Hackathon.",
+  "description": "Decodify: The Corrupted Kernel. A neon platformer where you hack the game to beat it, with an AI companion that works offline too.",
   "scripts": {
     "dev": "vite",
     "build": "tsc --noEmit && vite build",

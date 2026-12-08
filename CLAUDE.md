@@ -35,7 +35,8 @@ Entities: src/entities/ (register in src/content/index.ts) | Levels: src/levels/
 Theme: src/config/theme.ts, src/core/background.ts, src/core/textures.ts | Scenes: src/scenes/ | AI: src/ai/client.ts
 
 ## Controls
-Move A/D/arrows, Jump Space/W/Z/Up, Dash Shift, Rewind X, Terminal E, Noclip N (unlocked), Mute M, CRT C, Restart R, Pause Esc/P, Unlock all U, Tuning ~
+Move A/D/arrows, Jump Space/W/Z/Up, Dash Shift, Rewind X, Terminal E (in terminal: T or / or Tab = type a command), Hint H, Noclip N (unlocked), Mute M, CRT C, Restart R, Pause Esc/P (assist, volume, CRT, ECHO voice, ghost), Unlock all U, Tuning ~.
+Touch: pad + jump, E, DASH, rewind buttons. Sector: Enter play/skip, R new seed, D daily seed.
 
 ## Progress (update at end of every step)
 - STEP 1 DONE: layer themes + CRT/vignette (54fcdaf), neon art (10c7ac3), checkpoint (bf1b5b7), Glitch Dash + corrupt tile (6b6702e), Rewind (a0b657a), WebAudio synth + mute (49ae71c); HUD fix (ac547dc).
@@ -43,4 +44,8 @@ Move A/D/arrows, Jump Space/W/Z/Up, Dash Shift, Rewind X, Terminal E, Noclip N (
 - STEP 3 DONE: dev.comment (b5d1091), fake.wall (0bce6c0), BUG markers (a079615), cmd.fragment + noclip + secret level + bash_history (0d7e2af), hud.fall meta moment. Not browser-tested yet.
 - STEP 4 DONE: 1-1 (87a4f91), 1-2 (962b36d), 1-3 (ec44608), 1-4 + fx.darkness/platform.ghost (c53f258), 1-5 + leak triggerX + `finale` (ca7ad9a), secret (35f734d), titles. Not browser-tested.
 - Levels: 1-1 Boot Sector, 1-2 Memory Heap, 1-3 Network Stack, 1-4 Recycle Bin, 1-5 Kernel Core, secret /dev/null. Each has `hints` [nudge, clue, solution] (LevelDef.hints) for ECHO. Token budget: tests/unit/tokenBudget.test.ts.
-- Not yet done: README controls, no touch button for E.
+- HANDOFF PASS (audit + AI + polish):
+  - Audit: jump envelope + reachability tests (9a46be2), runtime levels out of campaign (f3d3f89), no rewind into goo (b8b4fcd), touch E/DASH/rewind (af36fd5), shortfall message (029c0b2). All levels completable with margin; no geometry changed.
+  - AI layer (64e92ee) + wiring (a4d7254): ECHO + HUD box + online/offline tag, hint ladder, NL terminal (askJson + local parser), Glitch Director (clamped), Corrupted Sector (AI -> validate -> register, seeded fallback), Corruptor, commit-style summary, optional voice.
+  - UI (544bb57): boot title, file-tree level select, HUD rows, pause options, ranked result. Ending (641ded8), par times (04ea753), speedrun ghost, juice.
+  - README rewritten. `npm run check` passes. Browser-tested offline only (Playwright + Chrome); real gateway, touch hardware and speech voice not tested.
