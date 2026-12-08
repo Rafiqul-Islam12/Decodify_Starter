@@ -2,6 +2,7 @@ import { registerEntity } from '@/core/Registry';
 import { Checkpoint } from '@/entities/Checkpoint';
 import { Coin } from '@/entities/Coin';
 import { DevComment } from '@/entities/DevComment';
+import { FakeWall } from '@/entities/FakeWall';
 import { Firewall } from '@/entities/Firewall';
 import { MemoryLeak } from '@/entities/MemoryLeak';
 import { GravityZone } from '@/entities/GravityZone';
@@ -168,4 +169,11 @@ registerEntity('zone.gravity', (scene, spec) => {
 registerEntity(
   'dev.comment',
   (scene, spec) => new DevComment(scene, spec.x, spec.y, String(spec.text ?? 'TODO')),
+);
+
+/** Hidden passage: looks solid, is not. `x, y` top-left tile, `w, h` in tiles. */
+registerEntity(
+  'fake.wall',
+  (scene, spec) =>
+    new FakeWall(scene, spec.x, spec.y, Number(spec.w ?? 2), Number(spec.h ?? 3)),
 );
