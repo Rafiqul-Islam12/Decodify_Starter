@@ -89,7 +89,13 @@ registerEntity('hazard.firewall', (scene, spec) => {
 
 /** Rising goo for vertical levels. `speed` px/s (hackable), `delayMs` head start. */
 registerEntity('hazard.leak', (scene, spec) => {
-  const leak = new MemoryLeak(scene, spec.y, Number(spec.speed ?? 24), Number(spec.delayMs ?? 2500));
+  const leak = new MemoryLeak(
+    scene,
+    spec.y,
+    Number(spec.speed ?? 24),
+    Number(spec.delayMs ?? 2500),
+    Number(spec.triggerX ?? 0) * scene.level.tileSize,
+  );
   if (typeof spec.id === 'string') scene.hack.addTarget(spec.id, leak);
   return leak.pool;
 });

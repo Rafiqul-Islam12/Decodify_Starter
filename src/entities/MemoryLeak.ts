@@ -21,7 +21,7 @@ export class MemoryLeak implements Hackable {
   private bubbles: Phaser.GameObjects.Particles.ParticleEmitter;
   private elapsed = 0;
 
-  constructor(scene: GameScene, y: number, speed: number, delayMs: number) {
+  constructor(scene: GameScene, y: number, speed: number, delayMs: number, triggerX = 0) {
     const width = scene.level.widthPx;
     // Tall enough to still reach the floor once it has risen to the top.
     const height = scene.level.heightPx + GAME.HEIGHT;
@@ -53,7 +53,12 @@ export class MemoryLeak implements Hackable {
       })
       .setDepth(DEPTH.effects - 1);
 
-    scene.addTicker((delta) => this.update(delta));
+    // With a `triggerX`, the goo stays put until Patch first passes that column.
+    let armed = false;
+    scene.addTicker((delta) => {
+      armed ||= scene.player.x >= triggerX;
+      this.update(armed ? delta : 0);
+    });
     scene.addRespawnHook((_x, respawnY) => {
       this.model.pushBack(respawnY);
       this.update(0);
