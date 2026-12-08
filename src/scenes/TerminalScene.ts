@@ -9,6 +9,7 @@ import type { GameScene } from '@/scenes/GameScene';
 
 const PANEL_W = 640;
 const ROW_H = 38;
+const SHORT_MESSAGE = 'Not enough tokens. Press R to restart';
 
 /**
  * The Patch Terminal window. The game is paused underneath; picking a value
@@ -82,6 +83,9 @@ export class TerminalScene extends Phaser.Scene {
     keys?.on('keydown-SPACE', () => this.compile());
     keys?.on('keydown-ESC', () => this.close());
     keys?.on('keydown-E', () => this.close());
+    keys?.on('keydown-R', () => {
+      if (this.isShort()) this.restartLevel();
+    });
   }
 
   private mono(x: number, y: number, text: string, size: number, color: string): Phaser.GameObjects.Text {
@@ -105,6 +109,7 @@ export class TerminalScene extends Phaser.Scene {
       row.setBackgroundColor(i === this.selected ? '#12435c' : '#0a1826');
       row.setColor(i === current ? '#6d8496' : price > gameState.coins ? '#c98a8a' : '#e8fbff');
     });
+    this.message.setText(this.isShort() ? SHORT_MESSAGE : '');
   }
 
   private compile(): void {
@@ -116,10 +121,19 @@ export class TerminalScene extends Phaser.Scene {
     }
     bus.emit('sfx', { name: 'denied' });
     this.message.setText(
-      outcome === 'unaffordable'
-        ? `error: not enough code tokens (need ${this.terminal.session.priceOf(this.selected)}). Collect more.`
-        : 'note: that line is already running.',
+      outcome === 'unaffordable' ? SHORT_MESSAGE : 'note: that line is already running.',
     );
+  }
+
+  /** The highlighted option costs more than Patch is carrying. */
+  private isShort(): boolean {
+    return this.terminal.session.priceOf(this.selected) > gameState.coins;
+  }
+
+  /** Restarting refunds the wallet and puts the level's tokens back. */
+  private restartLevel(): void {
+    const game = this.scene.get(SCENES.GAME) as GameScene;
+    this.scene.start(SCENES.GAME, { levelId: game.levelDef.id });
   }
 
   private close(): void {
