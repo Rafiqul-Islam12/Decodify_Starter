@@ -33,8 +33,8 @@ export interface WorldGroups {
   checkpoints: Phaser.Physics.Arcade.StaticGroup;
   /** Hackable data blocks (bridges, doors). */
   blocks: Phaser.Physics.Arcade.StaticGroup;
-  /** Live firewall beams. */
-  lasers: Phaser.Physics.Arcade.Group;
+  /** Moving or timed things that kill on touch: firewall beams, memory goo. */
+  lethal: Phaser.Physics.Arcade.Group;
 }
 
 interface GameSceneData {
@@ -60,6 +60,7 @@ export class GameScene extends Phaser.Scene {
   private dying = false;
   /** Per-frame callbacks from entities that are not self-updating sprites. */
   private tickers: Array<(delta: number) => void> = [];
+  private respawnHooks: Array<(x: number, y: number) => void> = [];
   /** Set by the last save terminal touched; undefined means "restart the level". */
   private respawnPoint?: { x: number; y: number };
   private tuning?: TuningPanel;
@@ -104,9 +105,10 @@ export class GameScene extends Phaser.Scene {
       platforms: this.physics.add.group({ allowGravity: false }),
       checkpoints: this.physics.add.staticGroup(),
       blocks: this.physics.add.staticGroup(),
-      lasers: this.physics.add.group({ allowGravity: false }),
+      lethal: this.physics.add.group({ allowGravity: false }),
     };
     this.tickers = [];
+    this.respawnHooks = [];
     this.hack = new HackSystem(this);
     this.respawnPoint = undefined;
 
@@ -173,6 +175,11 @@ export class GameScene extends Phaser.Scene {
     this.tickers.push(tick);
   }
 
+  /** Called just before Patch respawns at a save terminal. */
+  addRespawnHook(hook: (x: number, y: number) => void): void {
+    this.respawnHooks.push(hook);
+  }
+
   /* ------------------------------------------------------------- setup */
 
   private setupCamera(): void {
@@ -212,7 +219,7 @@ export class GameScene extends Phaser.Scene {
       this.killPlayer();
     });
 
-    this.physics.add.overlap(this.player, this.groups.lasers, () => {
+    this.physics.add.overlap(this.player, this.groups.lethal, () => {
       this.killPlayer();
     });
 
@@ -305,6 +312,7 @@ export class GameScene extends Phaser.Scene {
 
   /** Respawn in place at the last save terminal; the level is left as it is. */
   private respawnAtCheckpoint(point: { x: number; y: number }): void {
+    for (const hook of this.respawnHooks) hook(point.x, point.y);
     this.player.revive(point.x, point.y, this.time.now);
     this.dying = false;
     input.clearTransient();

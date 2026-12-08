@@ -2,6 +2,7 @@ import { registerEntity } from '@/core/Registry';
 import { Checkpoint } from '@/entities/Checkpoint';
 import { Coin } from '@/entities/Coin';
 import { Firewall } from '@/entities/Firewall';
+import { MemoryLeak } from '@/entities/MemoryLeak';
 import { GravityZone } from '@/entities/GravityZone';
 import { Terminal } from '@/entities/Terminal';
 import { ToggleBlock } from '@/entities/ToggleBlock';
@@ -78,6 +79,13 @@ registerEntity('hazard.firewall', (scene, spec) => {
   });
   if (typeof spec.id === 'string') scene.hack.addTarget(spec.id, firewall);
   return firewall.beam;
+});
+
+/** Rising goo for vertical levels. `speed` px/s (hackable), `delayMs` head start. */
+registerEntity('hazard.leak', (scene, spec) => {
+  const leak = new MemoryLeak(scene, spec.y, Number(spec.speed ?? 24), Number(spec.delayMs ?? 2500));
+  if (typeof spec.id === 'string') scene.hack.addTarget(spec.id, leak);
+  return leak.pool;
 });
 
 /** Patch Terminal: rewrites a property of every object sharing its `target` id. */

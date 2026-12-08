@@ -31,7 +31,7 @@ const RED = 0xff2d55;
  * `x, y` is the first tile of the beam.
  */
 export class Firewall implements Hackable {
-  /** The lethal part; lives in `scene.groups.lasers`. */
+  /** The lethal part; lives in `scene.groups.lethal`. */
   readonly beam: Phaser.GameObjects.Rectangle;
   private glow: Phaser.GameObjects.Rectangle;
   private emitters: Phaser.GameObjects.Rectangle[];
@@ -60,7 +60,7 @@ export class Firewall implements Hackable {
       .setBlendMode(Phaser.BlendModes.ADD);
     this.beam = scene.add.rectangle(this.baseX, this.baseY, w, h, RED, 1).setDepth(DEPTH.hazards + 1);
     scene.physics.add.existing(this.beam);
-    scene.groups.lasers.add(this.beam);
+    scene.groups.lethal.add(this.beam);
     const body = this.beam.body as Phaser.Physics.Arcade.Body;
     body.setAllowGravity(false);
     body.setImmovable(true);

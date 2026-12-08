@@ -157,6 +157,7 @@ with; the others cost code tokens (coins), paid once.
 | `zone.gravity` | `id`, `w`, `h`, `gravity` (1 normal, 0.3 floaty, -1 flipped). Prop: `gravity`. Affects the player only |
 | `platform.moving` | add `id` to make it hackable. Prop: `speed` (0 = stopped)          |
 | `hazard.firewall` | Laser. `dir` `"v"`/`"h"`, `length` (tiles); `onMs`+`offMs` to blink (`offMs` 0 = always on), `offsetMs`; `sweep` (tiles) + `speed` to move; `id` for terminals. Prop: `enabled` |
+| `hazard.leak`     | MemoryLeak goo across the whole level. `y` = starting surface row, `speed` px/s, `delayMs`; `id` for terminals. Prop: `speed` |
 
 ```json
 { "type": "terminal", "x": 11, "y": 14, "target": "bridge", "prop": "solid",
