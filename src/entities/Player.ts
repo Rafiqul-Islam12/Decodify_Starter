@@ -160,6 +160,25 @@ export class Player extends Phaser.Physics.Arcade.Sprite {
     return true;
   }
 
+  /**
+   * Undo `kill()` and stand at a new position (used for checkpoint respawns,
+   * which keep the level as it is instead of rebuilding it).
+   */
+  revive(x: number, y: number, time: number): void {
+    this.scene.tweens.killTweensOf(this);
+    this.dead = false;
+    this.body.checkCollision.none = false;
+    this.body.reset(x, y);
+    this.setAlpha(1);
+    this.clearTint();
+    this.coyote = 0;
+    this.buffer = 0;
+    this.jumpCutDone = true;
+    // A short grace period so an enemy parked on the checkpoint is not an instant hit.
+    this.invulnUntil = time + 800;
+    this.play(PLAYER_ANIM.idle, true);
+  }
+
   /** Death animation. The scene decides when to restart. */
   kill(): void {
     if (this.dead) return;

@@ -138,6 +138,7 @@ passed through untouched — that is how each type gets its own options.
 | `enemy.walker`    | —                   | Patrols, turns at walls and ledges. Stomp to defeat. |
 | `npc.keeper`      | `name`, `lines[]`   | Friendly NPC. Bumps into them to read dialogue.      |
 | `platform.moving` | `dx`, `dy`, `speed` | Glides back and forth. `dx`/`dy` are in tiles.       |
+| `checkpoint`      | —                   | Save terminal. Touch it; later deaths respawn here (level is not reset). Stands on the floor like `goal`. |
 
 Example with options:
 

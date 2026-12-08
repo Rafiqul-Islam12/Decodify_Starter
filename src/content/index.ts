@@ -1,4 +1,5 @@
 import { registerEntity } from '@/core/Registry';
+import { Checkpoint } from '@/entities/Checkpoint';
 import { Coin } from '@/entities/Coin';
 import { Goal } from '@/entities/Goal';
 import { MovingPlatform } from '@/entities/MovingPlatform';
@@ -46,6 +47,11 @@ registerEntity('npc.keeper', (scene, spec) => {
 });
 
 /* ------------------------------------------------- PARTICIPANT ZONE ___ */
+
+/* --- Decodify: The Corrupted Kernel ------------------------------------- */
+
+/** Save terminal: death respawns here instead of restarting the level. */
+registerEntity('checkpoint', (scene, spec) => new Checkpoint(scene, spec.x, spec.y));
 
 // TODO(workshop): register your NPC here (challenge 1).
 // TODO(workshop): register your enemy here (challenge 2).

@@ -7,6 +7,7 @@ import { bus } from '@/core/EventBus';
 import { addGlow } from '@/core/fx';
 import { TEX } from '@/core/textures';
 import { createPlayer } from '@/content/player';
+import type { Checkpoint } from '@/entities/Checkpoint';
 import type { Coin } from '@/entities/Coin';
 import type { Enemy } from '@/entities/Enemy';
 import type { MovingPlatform } from '@/entities/MovingPlatform';
@@ -28,6 +29,7 @@ export interface WorldGroups {
   springs: Phaser.Physics.Arcade.StaticGroup;
   hazards: Phaser.Physics.Arcade.StaticGroup;
   platforms: Phaser.Physics.Arcade.Group;
+  checkpoints: Phaser.Physics.Arcade.StaticGroup;
 }
 
 interface GameSceneData {
@@ -49,6 +51,8 @@ export class GameScene extends Phaser.Scene {
 
   private finished = false;
   private dying = false;
+  /** Set by the last save terminal touched; undefined means "restart the level". */
+  private respawnPoint?: { x: number; y: number };
   private tuning?: TuningPanel;
   /** Last-seen platform positions, so we can compute their per-frame motion. */
   private platformPrev = new Map<MovingPlatform, { x: number; y: number }>();
@@ -89,7 +93,9 @@ export class GameScene extends Phaser.Scene {
       springs: this.physics.add.staticGroup(),
       hazards: this.physics.add.staticGroup(),
       platforms: this.physics.add.group({ allowGravity: false }),
+      checkpoints: this.physics.add.staticGroup(),
     };
+    this.respawnPoint = undefined;
 
     this.level = new LevelManager(this, def);
     this.level.build();
@@ -174,6 +180,10 @@ export class GameScene extends Phaser.Scene {
       this.handleSpring(object as Spring);
     });
 
+    this.physics.add.overlap(this.player, this.groups.checkpoints, (_p, object) => {
+      this.handleCheckpoint(object as Checkpoint);
+    });
+
     this.physics.add.overlap(this.player, this.groups.npcs, (_p, object) => {
       (object as Npc).talk(this.time.now);
     });
@@ -234,6 +244,22 @@ export class GameScene extends Phaser.Scene {
     this.burst(spring.x, spring.y - 8, 0xff8ba5, 6);
   }
 
+  private handleCheckpoint(checkpoint: Checkpoint): void {
+    if (this.player.dead || !checkpoint.activate()) return;
+    this.respawnPoint = { x: checkpoint.spawnX, y: checkpoint.spawnY };
+    this.burst(checkpoint.x, checkpoint.y - 30, 0x5bff9c, 12);
+  }
+
+  /** Respawn in place at the last save terminal; the level is left as it is. */
+  private respawnAtCheckpoint(point: { x: number; y: number }): void {
+    this.player.revive(point.x, point.y, this.time.now);
+    this.dying = false;
+    input.clearTransient();
+    this.cameras.main.flash(160, 91, 255, 156);
+    this.burst(point.x, point.y, 0x5bff9c, 10);
+    bus.emit('sfx', { name: 'checkpoint' });
+  }
+
   /* ------------------------------------------------------------- state */
 
   private killPlayer(): void {
@@ -244,9 +270,12 @@ export class GameScene extends Phaser.Scene {
     const alive = gameState.loseLife();
     this.cameras.main.shake(140, 0.009);
 
+    bus.emit('sfx', { name: 'death' });
+
     this.time.delayedCall(780, () => {
-      if (alive) this.scene.restart({ levelId: this.levelDef.id });
-      else this.gameOver();
+      if (!alive) this.gameOver();
+      else if (this.respawnPoint) this.respawnAtCheckpoint(this.respawnPoint);
+      else this.scene.restart({ levelId: this.levelDef.id });
     });
   }
 

@@ -26,6 +26,7 @@ export const TEX = {
   tileGrass: 'tile-grass',
   tileDirt: 'tile-dirt',
   tileOneway: 'tile-oneway',
+  checkpoint: 'checkpoint',
 } as const;
 
 /** The hero sheet is 8 frames of 32×32, laid out left to right. */
@@ -446,6 +447,52 @@ function drawHero(ctx: Ctx): void {
   for (let i = 0; i < HERO_FRAME_COUNT; i++) drawFrame(i);
 }
 
+/**
+ * The save terminal (checkpoint). Two 32×48 frames: 0 = idle (red prompt),
+ * 1 = saved (green check).
+ */
+function drawCheckpoint(ctx: Ctx): void {
+  ctx.clearRect(0, 0, 64, 48);
+  const frame = (ox: number, saved: boolean) => {
+    const glow = saved ? '#5bff9c' : '#ff5a7a';
+    // pedestal
+    ctx.fillStyle = '#1b2330';
+    ctx.fillRect(ox + 11, 30, 10, 14);
+    ctx.fillStyle = '#2d3542';
+    ctx.fillRect(ox + 6, 42, 20, 6);
+    ctx.fillStyle = glow;
+    ctx.fillRect(ox + 8, 46, 16, 1);
+    // monitor
+    ctx.fillStyle = '#c9d4e0';
+    rounded(ctx, ox + 2, 4, 28, 26, 3);
+    ctx.fill();
+    ctx.fillStyle = '#0b1220';
+    rounded(ctx, ox + 5, 7, 22, 18, 2);
+    ctx.fill();
+    ctx.fillStyle = glow;
+    if (saved) {
+      // check mark
+      ctx.fillRect(ox + 10, 16, 3, 3);
+      ctx.fillRect(ox + 13, 18, 3, 3);
+      ctx.fillRect(ox + 16, 15, 3, 3);
+      ctx.fillRect(ox + 19, 12, 3, 3);
+    } else {
+      // "> _" prompt
+      ctx.fillRect(ox + 9, 12, 2, 2);
+      ctx.fillRect(ox + 11, 14, 2, 2);
+      ctx.fillRect(ox + 9, 16, 2, 2);
+      ctx.fillRect(ox + 15, 17, 6, 2);
+    }
+    // scan line + power LED
+    ctx.fillStyle = 'rgba(255, 255, 255, 0.08)';
+    ctx.fillRect(ox + 5, 10, 22, 1);
+    ctx.fillStyle = glow;
+    ctx.fillRect(ox + 24, 27, 2, 2);
+  };
+  frame(0, false);
+  frame(32, true);
+}
+
 /* ------------------------------------------------------------------- entry */
 
 export function createGameTextures(scene: Phaser.Scene): void {
@@ -472,12 +519,21 @@ export function createGameTextures(scene: Phaser.Scene): void {
   addStripFrames(scene, TEX.hero, HERO_FRAME_COUNT, HERO_FRAME_SIZE);
 
   addStripFrames(scene, TEX.walker, 2, 32);
+
+  makeCanvas(scene, TEX.checkpoint, 64, 48, drawCheckpoint);
+  addStripFrames(scene, TEX.checkpoint, 2, 32, 48);
 }
 
-function addStripFrames(scene: Phaser.Scene, key: string, count: number, size: number): void {
+function addStripFrames(
+  scene: Phaser.Scene,
+  key: string,
+  count: number,
+  size: number,
+  height: number = size,
+): void {
   const texture = scene.textures.get(key);
   if (texture.frameTotal > 1) return;
   for (let i = 0; i < count; i++) {
-    texture.add(i, 0, i * size, 0, size, size);
+    texture.add(i, 0, i * size, 0, size, height);
   }
 }

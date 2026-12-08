@@ -68,8 +68,30 @@ export interface Theme {
   tile: number;
 }
 
+/**
+ * Named sound effects. Gameplay code only *asks* for a sound through the bus
+ * (`bus.emit('sfx', { name: 'coin' })`); the synth decides how it sounds, and
+ * a missing or muted audio device simply means silence.
+ */
+export type SfxName =
+  | 'jump'
+  | 'land'
+  | 'dash'
+  | 'rewind'
+  | 'coin'
+  | 'stomp'
+  | 'hurt'
+  | 'death'
+  | 'checkpoint'
+  | 'terminal'
+  | 'spring'
+  | 'complete'
+  | 'denied';
+
 /** Payloads for the global event bus. Add your own events here. */
 export interface GameEvents {
+  sfx: { name: SfxName };
+  'checkpoint:activated': { x: number; y: number };
   'coins:changed': { coins: number };
   'lives:changed': { lives: number };
   'score:changed': { score: number };
