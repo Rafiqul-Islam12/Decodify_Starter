@@ -12,6 +12,7 @@ const DOWN_KEYS = ['ArrowDown', 'KeyS'];
 const JUMP_KEYS = ['Space', 'KeyZ', 'KeyW', 'ArrowUp'];
 const DASH_KEYS = ['ShiftLeft', 'ShiftRight'];
 const REWIND_KEYS = ['KeyX'];
+const NOCLIP_KEYS = ['KeyN'];
 
 const CAPTURED = new Set([
   ...LEFT_KEYS,
@@ -20,6 +21,7 @@ const CAPTURED = new Set([
   ...JUMP_KEYS,
   ...DASH_KEYS,
   ...REWIND_KEYS,
+  ...NOCLIP_KEYS,
 ]);
 
 class InputManager {
@@ -27,6 +29,7 @@ class InputManager {
   private jumpQueued = false;
   private dashQueued = false;
   private rewindQueued = false;
+  private noclipQueued = false;
   private touch = { left: false, right: false, jump: false };
 
   constructor() {
@@ -44,6 +47,7 @@ class InputManager {
       if (JUMP_KEYS.includes(event.code)) this.jumpQueued = true;
       if (DASH_KEYS.includes(event.code)) this.dashQueued = true;
       if (REWIND_KEYS.includes(event.code)) this.rewindQueued = true;
+      if (NOCLIP_KEYS.includes(event.code)) this.noclipQueued = true;
     }
   };
 
@@ -100,6 +104,13 @@ class InputManager {
     return true;
   }
 
+  /** Returns true exactly once per noclip press (N). */
+  consumeNoclip(): boolean {
+    if (!this.noclipQueued) return false;
+    this.noclipQueued = false;
+    return true;
+  }
+
   /** Called by on-screen touch buttons. */
   setTouch(action: 'left' | 'right' | 'jump', down: boolean): void {
     this.touch[action] = down;
@@ -111,6 +122,7 @@ class InputManager {
     this.jumpQueued = false;
     this.dashQueued = false;
     this.rewindQueued = false;
+    this.noclipQueued = false;
   }
 
   destroy(): void {

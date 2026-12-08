@@ -2,6 +2,7 @@ import Phaser from 'phaser';
 import { DEPTH, GAME, SCENES } from '@/config/game';
 import { bus } from '@/core/EventBus';
 import { getLevel, nextLevel } from '@/levels/worlds';
+import { EXPLOITS, exploitCount } from '@/systems/exploits';
 import { gameState } from '@/systems/GameState';
 import { save } from '@/systems/SaveManager';
 import { Button } from '@/ui/Button';
@@ -65,6 +66,16 @@ export class ResultScene extends Phaser.Scene {
         lineSpacing: 8,
       })
       .setOrigin(0.5, 0)
+      .setDepth(DEPTH.overlay);
+
+    this.add
+      .text(
+        GAME.WIDTH / 2,
+        342,
+        `Exploits ${exploitCount((f) => save.hasFragment(f))}/${EXPLOITS.length}`,
+        { fontFamily: GAME.MONO, fontSize: '14px', color: '#ffd700' },
+      )
+      .setOrigin(0.5)
       .setDepth(DEPTH.overlay);
 
     if (complete && best) {

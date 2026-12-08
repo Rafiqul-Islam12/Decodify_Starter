@@ -1,5 +1,6 @@
 import { registerEntity } from '@/core/Registry';
 import { Checkpoint } from '@/entities/Checkpoint';
+import { CmdFragment } from '@/entities/CmdFragment';
 import { Coin } from '@/entities/Coin';
 import { DevComment } from '@/entities/DevComment';
 import { FakeWall } from '@/entities/FakeWall';
@@ -176,4 +177,17 @@ registerEntity(
   'fake.wall',
   (scene, spec) =>
     new FakeWall(scene, spec.x, spec.y, Number(spec.w ?? 2), Number(spec.h ?? 3)),
+);
+
+/** One piece of a hidden command. `command`: "noclip" | "secret", `part` index. */
+registerEntity(
+  'cmd.fragment',
+  (scene, spec) =>
+    new CmdFragment(
+      scene,
+      spec.x,
+      spec.y,
+      spec.command === 'secret' ? 'secret' : 'noclip',
+      Number(spec.part ?? 0),
+    ),
 );

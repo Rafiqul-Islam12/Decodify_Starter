@@ -1,4 +1,5 @@
 import { EMPTY_CHARS, TILE_KINDS, kindForChar } from '../data/legend';
+import { EXPLOITS } from '../systems/exploits';
 import { parseTerminalConfig } from '../systems/terminalLogic';
 import type { LevelDef, SpawnSpec, TileKind } from '../types';
 
@@ -138,6 +139,12 @@ export function validateLevel(raw: unknown, source = '<level>'): ValidationResul
         warn(`objects[${index}] (${object.type}) is outside the map`);
       }
       if (object.type === 'goal') goals.push(object as SpawnSpec);
+      if (object.type === 'cmd.fragment') {
+        const exploit = EXPLOITS.find((e) => e.id === object.command);
+        if (!exploit?.parts[Number(object.part)]) {
+          fail(`objects[${index}] (cmd.fragment) needs a known \`command\` and \`part\``);
+        }
+      }
       if (object.type === 'terminal') {
         const config = parseTerminalConfig(object);
         if (!config) {

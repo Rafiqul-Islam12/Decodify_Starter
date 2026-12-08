@@ -18,12 +18,14 @@ export interface SaveData {
   unlocked: string[];
   /** Personal bests per level id. */
   best: Record<string, BestEntry>;
+  /** Collected command fragments (see systems/exploits). */
+  fragments: string[];
 }
 
 const DEFAULT_UNLOCKED = ['1-1'];
 
 function defaultSave(): SaveData {
-  return { version: 1, unlocked: [...DEFAULT_UNLOCKED], best: {} };
+  return { version: 1, unlocked: [...DEFAULT_UNLOCKED], best: {}, fragments: [] };
 }
 
 function detectStorage(): StorageLike | null {
@@ -69,6 +71,9 @@ export class SaveManager {
           ? [...new Set([...DEFAULT_UNLOCKED, ...raw.unlocked])]
           : [...DEFAULT_UNLOCKED],
       best: raw.best && typeof raw.best === 'object' ? raw.best : {},
+      fragments: Array.isArray(raw.fragments)
+        ? raw.fragments.filter((f) => typeof f === 'string')
+        : [],
     };
   }
 
@@ -86,6 +91,7 @@ export class SaveManager {
       version: this.data.version,
       unlocked: [...this.data.unlocked],
       best: { ...this.data.best },
+      fragments: [...this.data.fragments],
     };
   }
 
@@ -121,6 +127,16 @@ export class SaveManager {
       coins: Math.max(previous?.coins ?? 0, entry.coins),
       score: Math.max(previous?.score ?? 0, entry.score),
     };
+    this.persist();
+  }
+
+  hasFragment(id: string): boolean {
+    return this.data.fragments.includes(id);
+  }
+
+  collectFragment(id: string): void {
+    if (this.hasFragment(id)) return;
+    this.data.fragments.push(id);
     this.persist();
   }
 

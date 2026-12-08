@@ -374,6 +374,13 @@
       "x": 8,
       "y": 10,
       "text": "these terminals look read-only.\nthey are not."
+    },
+    {
+      "type": "cmd.fragment",
+      "x": 42,
+      "y": 5,
+      "command": "secret",
+      "part": 0
     }
   ]
 }

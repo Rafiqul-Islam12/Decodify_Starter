@@ -193,6 +193,13 @@
       "x": 6,
       "y": 40,
       "text": "TODO: fix the leak before ship"
+    },
+    {
+      "type": "cmd.fragment",
+      "x": 1,
+      "y": 27,
+      "command": "secret",
+      "part": 1
     }
   ]
 }

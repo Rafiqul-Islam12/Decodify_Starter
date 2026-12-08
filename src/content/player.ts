@@ -5,6 +5,8 @@ import { bus } from '@/core/EventBus';
 import { Player } from '@/entities/Player';
 import { gameState } from '@/systems/GameState';
 import { input } from '@/systems/InputManager';
+import { hasExploit } from '@/systems/exploits';
+import { save } from '@/systems/SaveManager';
 import { RewindBuffer } from '@/systems/RewindBuffer';
 import type { GameScene } from '@/scenes/GameScene';
 
@@ -49,6 +51,9 @@ export const PLAYER_SPEC: PlayerSpec = {
 /** A dash that is inside a corrupt block keeps going (up to this long) so it never ends stuck. */
 const MAX_PHASE_MS = 900;
 const GHOST_EVERY_MS = 24;
+const NOCLIP_MS = 5000;
+const NOCLIP_COOLDOWN_MS = 10000;
+const NOCLIP_SPEED = 240;
 const GHOST_TINTS = [0xff3d9e, 0x38f8ff];
 
 /**
@@ -76,6 +81,10 @@ export class Patch extends Player {
   private history = new RewindBuffer();
   private wasAirborne = false;
   private peakFall = 0;
+  private noclipLeft = 0;
+  private noclipReadyAt = 0;
+  /** Last spot outside any wall, in case noclip runs out inside one. */
+  private safeSpot = { x: 0, y: 0 };
 
   get isDashing(): boolean {
     return this.dashing;
@@ -87,6 +96,14 @@ export class Patch extends Player {
 
   override update(time: number, delta: number): void {
     if (this.dead) return;
+
+    const wantsNoclip = input.consumeNoclip();
+    if (this.noclipping) {
+      this.updateNoclip(time, delta);
+      return;
+    }
+    if (wantsNoclip) this.tryStartNoclip(time);
+    if (this.noclipping) return;
 
     if (input.consumeRewind()) {
       this.tryRewind(time);
@@ -125,6 +142,62 @@ export class Patch extends Player {
     }
 
     this.record(time);
+  }
+
+  /* ------------------------------------------------------------ noclip */
+
+  private tryStartNoclip(time: number): void {
+    if (!hasExploit('noclip', (f) => save.hasFragment(f))) return;
+    if (time < this.noclipReadyAt) {
+      bus.emit('sfx', { name: 'denied' });
+      return;
+    }
+    this.dashing = false;
+    this.noclipping = true;
+    this.noclipLeft = NOCLIP_MS;
+    this.safeSpot = { x: this.x, y: this.y };
+    this.body.setAllowGravity(false);
+    this.setAlpha(0.5).setTint(0xffd700);
+    bus.emit('sfx', { name: 'dash' });
+    bus.emit('toast', { text: 'sudo noclip: 5 seconds' });
+  }
+
+  private updateNoclip(time: number, delta: number): void {
+    input.consumeJump();
+    input.consumeDash();
+    input.consumeRewind();
+    const level = (this.scene as GameScene).level;
+    const dx = (input.right ? 1 : 0) - (input.left ? 1 : 0);
+    const dy = (input.down ? 1 : 0) - (input.jumpHeld ? 1 : 0);
+    this.body.setVelocity(dx * NOCLIP_SPEED, dy * NOCLIP_SPEED);
+    // Stay inside the map.
+    this.x = Phaser.Math.Clamp(this.x, 16, level.widthPx - 16);
+    this.y = Phaser.Math.Clamp(this.y, 16, level.heightPx - 16);
+    if (!this.insideWall()) this.safeSpot = { x: this.x, y: this.y };
+
+    this.noclipLeft -= delta;
+    if (this.noclipLeft > 0) return;
+    const stuck = this.insideWall();
+    this.stopNoclip();
+    if (stuck) this.body.reset(this.safeSpot.x, this.safeSpot.y);
+    this.body.setVelocity(0, 0);
+    this.history.clear();
+    this.noclipReadyAt = time + NOCLIP_COOLDOWN_MS;
+  }
+
+  private insideWall(): boolean {
+    const level = (this.scene as GameScene).level;
+    const { left, right, top, bottom, center } = this.body;
+    return [left + 1, right - 1].some((px) =>
+      [top + 1, center.y, bottom - 1].some((py) => level.isSolidAt(px, py)),
+    );
+  }
+
+  private stopNoclip(): void {
+    if (!this.noclipping) return;
+    this.noclipping = false;
+    this.body.setAllowGravity(true);
+    this.setAlpha(1).clearTint();
   }
 
   /* ------------------------------------------------------------ rewind */
@@ -262,6 +335,7 @@ export class Patch extends Player {
   }
 
   override kill(): void {
+    this.stopNoclip();
     this.dashing = false;
     super.kill();
   }

@@ -8,6 +8,7 @@ import { addGlow } from '@/core/fx';
 import { TEX } from '@/core/textures';
 import { createPlayer } from '@/content/player';
 import type { Checkpoint } from '@/entities/Checkpoint';
+import type { CmdFragment } from '@/entities/CmdFragment';
 import type { Coin } from '@/entities/Coin';
 import type { Enemy } from '@/entities/Enemy';
 import type { MovingPlatform } from '@/entities/MovingPlatform';
@@ -36,6 +37,7 @@ export interface WorldGroups {
   blocks: Phaser.Physics.Arcade.StaticGroup;
   /** Moving or timed things that kill on touch: firewall beams, memory goo. */
   lethal: Phaser.Physics.Arcade.Group;
+  fragments: Phaser.Physics.Arcade.StaticGroup;
 }
 
 interface GameSceneData {
@@ -107,6 +109,7 @@ export class GameScene extends Phaser.Scene {
       checkpoints: this.physics.add.staticGroup(),
       blocks: this.physics.add.staticGroup(),
       lethal: this.physics.add.group({ allowGravity: false }),
+      fragments: this.physics.add.staticGroup(),
     };
     this.tickers = [];
     this.respawnHooks = [];
@@ -194,15 +197,20 @@ export class GameScene extends Phaser.Scene {
   }
 
   private setupCollisions(): void {
-    this.physics.add.collider(this.player, this.level.solids);
-    this.physics.add.collider(this.player, this.level.oneways);
-    this.physics.add.collider(this.player, this.groups.platforms);
+    // `sudo noclip` switches every wall off for Patch.
+    const walls = () => !this.player.noclipping;
+    this.physics.add.collider(this.player, this.level.solids, undefined, walls);
+    this.physics.add.collider(this.player, this.level.oneways, undefined, walls);
+    this.physics.add.collider(this.player, this.groups.platforms, undefined, walls);
     // Corrupt blocks are solid unless the player is phasing (Glitch Dash).
     this.physics.add.collider(this.player, this.level.corrupts, undefined, () => {
-      return !this.player.isPhasing();
+      return walls() && !this.player.isPhasing();
     });
     this.physics.add.collider(this.groups.enemies, this.level.corrupts);
-    this.physics.add.collider(this.player, this.groups.blocks);
+    this.physics.add.collider(this.player, this.groups.blocks, undefined, walls);
+    this.physics.add.overlap(this.player, this.groups.fragments, (_p, object) => {
+      (object as CmdFragment).collect();
+    });
     this.physics.add.collider(this.groups.enemies, this.groups.blocks);
 
     this.physics.add.collider(this.groups.enemies, this.level.solids);

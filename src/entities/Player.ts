@@ -32,6 +32,8 @@ export class Player extends Phaser.Physics.Arcade.Sprite {
 
   readonly spec: PlayerSpec;
   dead = false;
+  /** Flying through solids (the `sudo noclip` exploit). */
+  noclipping = false;
 
   private coyote = 0;
   private buffer = 0;

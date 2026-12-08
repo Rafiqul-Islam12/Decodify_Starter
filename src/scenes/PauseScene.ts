@@ -2,6 +2,8 @@ import Phaser from 'phaser';
 import { DEPTH, GAME, SCENES } from '@/config/game';
 import { Button } from '@/ui/Button';
 import { input } from '@/systems/InputManager';
+import { EXPLOITS, historyLine } from '@/systems/exploits';
+import { save } from '@/systems/SaveManager';
 
 /** Pause overlay. Runs above the frozen game scene. */
 export class PauseScene extends Phaser.Scene {
@@ -45,6 +47,19 @@ export class PauseScene extends Phaser.Scene {
         fontFamily: GAME.MONO,
         fontSize: '13px',
         color: '#c9d6e8',
+      })
+      .setOrigin(0.5)
+      .setDepth(DEPTH.overlay);
+
+    const history = EXPLOITS.map(
+      (e, i) => `  ${i + 1}  ${historyLine(e.id, (f) => save.hasFragment(f))}`,
+    );
+    this.add
+      .text(GAME.WIDTH / 2, 480, ['~/.bash_history', ...history].join('\n'), {
+        fontFamily: GAME.MONO,
+        fontSize: '13px',
+        color: '#ffd700',
+        lineSpacing: 3,
       })
       .setOrigin(0.5)
       .setDepth(DEPTH.overlay);

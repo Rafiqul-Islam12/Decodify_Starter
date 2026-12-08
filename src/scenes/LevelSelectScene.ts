@@ -2,7 +2,7 @@ import Phaser from 'phaser';
 import { GAME, SCENES } from '@/config/game';
 import { resolveTheme } from '@/config/theme';
 import { createBackground } from '@/core/background';
-import { WORLDS, type World } from '@/levels/worlds';
+import { SECRET_LEVEL, WORLDS, type World } from '@/levels/worlds';
 import { save } from '@/systems/SaveManager';
 import { gameState } from '@/systems/GameState';
 import type { LevelDef } from '@/types';
@@ -65,6 +65,11 @@ export class LevelSelectScene extends Phaser.Scene {
       worldIndex += 1;
     }
 
+    if (save.isUnlocked(SECRET_LEVEL.id)) {
+      const secret: World = { id: 0, name: 'secret', levels: [SECRET_LEVEL] };
+      this.createCard(secret, SECRET_LEVEL, 0, 428, 0.7);
+    }
+
     this.add
       .text(
         GAME.WIDTH / 2,
@@ -81,7 +86,7 @@ export class LevelSelectScene extends Phaser.Scene {
     this.input.keyboard?.on('keydown-ENTER', () => this.startSelected());
     this.input.keyboard?.on('keydown-SPACE', () => this.startSelected());
     this.input.keyboard?.on('keydown-U', () => {
-      save.unlockAll(WORLDS.flatMap((w) => w.levels.map((l) => l.id)));
+      save.unlockAll([...WORLDS.flatMap((w) => w.levels.map((l) => l.id)), SECRET_LEVEL.id]);
       this.scene.restart();
     });
     this.input.keyboard?.on('keydown-ESC', () => this.scene.start(SCENES.TITLE));
@@ -96,7 +101,13 @@ export class LevelSelectScene extends Phaser.Scene {
     });
   }
 
-  private createCard(world: World, level: LevelDef, localIndex: number, y: number): void {
+  private createCard(
+    world: World,
+    level: LevelDef,
+    localIndex: number,
+    y: number,
+    shrink = 1,
+  ): void {
     const unlocked = save.isUnlocked(level.id);
     const width = 230;
     const height = 168;
@@ -147,7 +158,8 @@ export class LevelSelectScene extends Phaser.Scene {
 
     const container = this.add.container(x, y, [frame, number, name, stats, badge]);
     container.setSize(width, height);
-    container.setScale(fit);
+    container.setScale(fit * shrink);
+    if (level === SECRET_LEVEL) number.setColor('#ffd700');
     container.setInteractive({ useHandCursor: true });
 
     const cardIndex = this.cards.length;
