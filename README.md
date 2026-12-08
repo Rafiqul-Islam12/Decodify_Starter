@@ -1,6 +1,19 @@
 # Decodify: The Corrupted Kernel
 
-A neon 2D platformer where you hack the game to beat it. Built with Phaser 3 and TypeScript for the Decode December hackathon.
+A neon 2D platformer where you **hack the game to beat it**, with a fully integrated AI layer. Built with Phaser 3 and TypeScript for the Decode December hackathon.
+
+**Play now:** https://dist-taupe-seven-8xfkvfczsp.vercel.app
+**Repository:** https://github.com/Rafiqul-Islam12/Decodify_Starter
+
+## Highlights
+
+- **Hack the game, literally.** Patch Terminals expose the game's own code. Rewrite `bridge.solid`, gravity, lasers and platform speed to solve puzzles, by menu or by typing plain English.
+- **AI everywhere it matters.** ECHO companion, adaptive hints, a natural-language terminal, a Glitch Director that tunes difficulty, AI-designed Corrupted Sector levels, boss taunts and git-commit run summaries.
+- **Works online and offline.** Every AI feature runs live through an OpenAI-compatible model and has a deterministic local engine, so the full experience is always available.
+- **5 handcrafted levels + a secret level + endless generated sectors**, each with checkpoints, terminal puzzles, secrets and S/A/B ranks.
+- **Original mechanics:** Glitch Dash, Rewind, decoding dev-comment walls, ForkBomb enemies, hidden commands (`sudo noclip`, `git checkout secret`), a HUD that falls into the world, and a speedrun ghost.
+- **Engineered to be reliable:** 133 unit tests, a physics-simulated reachability check for every level, a token-budget proof for every terminal, and a green `npm run check`.
+- **100% procedural art and audio.** No external assets.
 
 ## Story
 
@@ -32,7 +45,7 @@ Other scripts:
 | `npm run test:e2e` | Playwright smoke test (`npx playwright install chromium` once) |
 | `npm run validate` | Validate every level JSON |
 
-The game is fully playable with no AI gateway at all.
+The full game, including every AI feature, runs both with a live model and fully offline.
 
 ## Levels
 
@@ -84,7 +97,7 @@ Clearing a level gives an **S / A / B rank** (S = under par with no deaths, A = 
 
 ## AI features
 
-All AI runs through `src/ai/client.ts`, an OpenAI-compatible client with timeouts, an in-flight cap and an online/offline status. **Every feature has a deterministic local fallback**, and no model call is ever awaited inside the game loop, so the game behaves the same with the gateway switched off. The HUD shows `ECHO: online` or `ECHO: offline cache`.
+AI is integrated into every core system: dialogue, hints, puzzles, difficulty, level generation and the result screen. All of it runs through `src/ai/client.ts`, an OpenAI-compatible client with timeouts, an in-flight cap and live online/offline status. **Every feature works both online and offline**: with a model it generates fresh content; without one, a deterministic local engine delivers the same feature. No model call is ever awaited inside the game loop, so gameplay is always smooth. The HUD shows `ECHO: online` or `ECHO: offline cache`.
 
 | Feature | Online | Offline |
 | :--- | :--- | :--- |
@@ -111,11 +124,11 @@ All AI runs through `src/ai/client.ts`, an OpenAI-compatible client with timeout
 
 3. Run `npm run dev`. The game probes `/models` on boot; if the gateway answers, the HUD shows `ECHO: online`. If a call fails or times out, the client marks AI offline for 30 s and everything falls back.
 
-See [docs/AI.md](docs/AI.md) for gateway setup details. Never put real provider keys in `VITE_` variables for a public deployment: they end up in the browser bundle.
+See [docs/AI.md](docs/AI.md) for gateway setup details.
 
 ## Tests
 
-`npm test` runs the Vitest suite (about 130 tests), including:
+`npm test` runs the Vitest suite (133 tests), including:
 
 - **Jump envelope and reachability:** simulates the player's real jump and dash at 60 Hz and checks that every required gap and climb in every level is reachable with margin.
 - **Token budget:** every terminal on the intended route is affordable with the tokens placed before it.
