@@ -5,6 +5,7 @@ import { bus } from '@/core/EventBus';
 import { Player } from '@/entities/Player';
 import { gameState } from '@/systems/GameState';
 import { input } from '@/systems/InputManager';
+import { RewindBuffer } from '@/systems/RewindBuffer';
 import type { GameScene } from '@/scenes/GameScene';
 
 /**
@@ -50,20 +51,6 @@ const MAX_PHASE_MS = 900;
 const GHOST_EVERY_MS = 24;
 const GHOST_TINTS = [0xff3d9e, 0x38f8ff];
 
-/** How far back a rewind reaches, ms. */
-export const REWIND_WINDOW_MS = 2000;
-/** A rewind needs at least this much recorded history to be worth spending a charge. */
-const REWIND_MIN_MS = 250;
-
-interface Snapshot {
-  t: number;
-  x: number;
-  y: number;
-  vx: number;
-  vy: number;
-  flipX: boolean;
-}
-
 /**
  * Patch, the debugger.
  *
@@ -86,7 +73,7 @@ export class Patch extends Player {
   private lastGhostAt = 0;
   private ghostIndex = 0;
   private readyFlashPending = false;
-  private history: Snapshot[] = [];
+  private history = new RewindBuffer();
   private wasAirborne = false;
   private peakFall = 0;
 
@@ -143,7 +130,7 @@ export class Patch extends Player {
   /* ------------------------------------------------------------ rewind */
 
   private record(time: number): void {
-    this.history.push({
+    this.history.record({
       t: time,
       x: this.x,
       y: this.y,
@@ -151,13 +138,11 @@ export class Patch extends Player {
       vy: this.body.velocity.y,
       flipX: this.flipX,
     });
-    const cutoff = time - REWIND_WINDOW_MS;
-    while (this.history.length > 0 && this.history[0].t < cutoff) this.history.shift();
   }
 
   private tryRewind(time: number): void {
-    const oldest = this.history[0];
-    if (!oldest || time - oldest.t < REWIND_MIN_MS) {
+    const oldest = this.history.target(time);
+    if (!oldest) {
       bus.emit('sfx', { name: 'denied' });
       return;
     }
@@ -177,7 +162,7 @@ export class Patch extends Player {
     this.body.reset(oldest.x, oldest.y);
     this.body.setVelocity(oldest.vx, oldest.vy);
     this.setFlipX(oldest.flipX);
-    this.history = [];
+    this.history.clear();
     // A short grace window: you rewound *away* from danger.
     this.invulnUntil = Math.max(this.invulnUntil, time + 450);
 
@@ -189,7 +174,7 @@ export class Patch extends Player {
 
   /** Cyan afterimages along the rewound path, fading from newest to oldest. */
   private drawRewindTrail(): void {
-    const samples = this.history.filter((_, i) => i % 5 === 0);
+    const samples = this.history.samples.filter((_, i) => i % 5 === 0);
     samples.forEach((snap, i) => {
       const ghost = this.scene.add
         .image(snap.x, snap.y, this.texture.key, this.frame.name)
@@ -286,7 +271,7 @@ export class Patch extends Player {
     this.airDashReady = true;
     this.cooldownUntil = 0;
     this.readyFlashPending = false;
-    this.history = [];
+    this.history.clear();
     this.body.setAllowGravity(true);
     super.revive(x, y, time);
     bus.emit('dash:changed', { ready: true });

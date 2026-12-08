@@ -28,3 +28,24 @@ describe('gameState rewind charges', () => {
     expect(gameState.rewinds).toBe(REWINDS_PER_LEVEL);
   });
 });
+
+describe('gameState code tokens', () => {
+  it('spends only what is in the wallet', () => {
+    gameState.startRun('1-3');
+    gameState.addCoin();
+    gameState.addCoin();
+    expect(gameState.spendTokens(3)).toBe(false);
+    expect(gameState.spendTokens(2)).toBe(true);
+    expect(gameState.coins).toBe(0);
+  });
+
+  it('restores the wallet when the same level is restarted', () => {
+    gameState.startRun('1-3');
+    gameState.addCoin();
+    gameState.startLevel('1-4');
+    gameState.addCoin();
+    gameState.spendTokens(2);
+    gameState.startLevel('1-4');
+    expect(gameState.coins).toBe(1);
+  });
+});
