@@ -56,6 +56,7 @@ export class CmdFragment extends Phaser.GameObjects.Text {
           : 'EXPLOIT: git checkout secret. A new level is on Level Select.';
     }
     bus.emit('toast', { text });
+    bus.emit('fragment:found', { word: this.text, complete: hasExploit(this.exploit, has) });
     this.destroy();
   }
 }

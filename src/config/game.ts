@@ -49,6 +49,10 @@ export const SCENES = {
   TERMINAL: 'Terminal',
   /** Screen-space overlay (vignette + CRT scanlines), always on top. */
   FX: 'Fx',
+  /** Corrupted Sector generator screen (AI level or seeded fallback). */
+  SECTOR: 'Sector',
+  /** "SYSTEM RESTORED" ending and credits. */
+  ENDING: 'Ending',
 } as const;
 
 export const SAVE_KEY = 'decodify.save.v1';

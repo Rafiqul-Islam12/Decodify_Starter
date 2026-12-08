@@ -196,16 +196,16 @@ export const CORRUPTOR_BANK: readonly string[] = [
 /** One-line run summary templates (git commit style). */
 export const SUMMARY_TEMPLATES = {
   complete: [
-    'fix({scope}): survived {name} after {deaths} deaths, {rewinds} rewinds',
-    'fix({scope}): patched {name} in {time} with {terminals} hot-fixes',
-    'feat({scope}): cleared {name} in {time}, {deaths} deaths, {tokens} tokens spent',
+    'fix({scope}): survived {name} (deaths: {deaths}, rewinds: {rewinds})',
+    'fix({scope}): patched {name} in {time} (hot-fixes: {terminals})',
+    'feat({scope}): cleared {name} in {time} (deaths: {deaths}, tokens spent: {tokens})',
   ],
   flawless: [
     'perf({scope}): flawless {name} in {time}, zero deaths',
     'feat({scope}): no-hit run of {name} in {time}',
   ],
   gameover: [
-    'revert({scope}): {name} crashed after {deaths} deaths, needs another pass',
-    'wip({scope}): {name} still corrupted, {deaths} deaths logged',
+    'revert({scope}): {name} crashed (deaths: {deaths}), needs another pass',
+    'wip({scope}): {name} still corrupted (deaths logged: {deaths})',
   ],
 } as const;

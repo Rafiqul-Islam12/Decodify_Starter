@@ -2,6 +2,8 @@ import Phaser from 'phaser';
 import { GAME, SCENES } from '@/config/game';
 import { synth } from '@/core/audio';
 import { loadCrtEnabled, saveCrtEnabled } from '@/core/fx';
+import { bus } from '@/core/EventBus';
+import { input } from '@/systems/InputManager';
 
 const VIGNETTE = 'fx-vignette';
 const SCANLINES = 'fx-scanlines';
@@ -48,10 +50,18 @@ export class FxScene extends Phaser.Scene {
       repeatDelay: 2600,
     });
 
-    this.input.keyboard?.on('keydown-C', () => this.toggleCrt());
+    // Letters are text while typing into a terminal, not toggles.
+    this.input.keyboard?.on('keydown-C', () => {
+      if (!input.isTyping) this.toggleCrt();
+    });
     this.input.keyboard?.on('keydown-M', () => {
+      if (input.isTyping) return;
       const muted = synth.toggleMute();
       this.flashStatus(muted ? 'SOUND OFF  [M]' : 'SOUND ON  [M]');
+    });
+    // The Pause menu toggles CRT through the bus.
+    bus.on('settings:changed', ({ key }) => {
+      if (key === 'crt' && this.crt !== loadCrtEnabled()) this.toggleCrt();
     });
 
     this.status = this.add

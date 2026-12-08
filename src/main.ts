@@ -13,6 +13,9 @@ import { LevelSelectScene } from '@/scenes/LevelSelectScene';
 import { PauseScene } from '@/scenes/PauseScene';
 import { ResultScene } from '@/scenes/ResultScene';
 import { TerminalScene } from '@/scenes/TerminalScene';
+import { SectorScene } from '@/scenes/SectorScene';
+import { EndingScene } from '@/scenes/EndingScene';
+import { probeAi } from '@/ai/client';
 
 const config: Phaser.Types.Core.GameConfig = {
   type: Phaser.AUTO,
@@ -44,6 +47,8 @@ const config: Phaser.Types.Core.GameConfig = {
     PauseScene,
     ResultScene,
     TerminalScene,
+    SectorScene,
+    EndingScene,
     FxScene,
   ],
 };
@@ -61,5 +66,9 @@ window.__DECODIFY__ = game;
 
 // Procedural audio: waits for the first key press / tap, then listens to 'sfx'.
 synth.init();
+
+// Optional AI: one cheap background check sets the HUD's "ECHO: online /
+// offline cache" tag. Never awaited; the game does not care if it fails.
+void probeAi();
 
 export default game;

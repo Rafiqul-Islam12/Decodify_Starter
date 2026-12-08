@@ -8,6 +8,7 @@ import { input } from '@/systems/InputManager';
 import { hasExploit } from '@/systems/exploits';
 import { save } from '@/systems/SaveManager';
 import { RewindBuffer } from '@/systems/RewindBuffer';
+import { TEX } from '@/core/textures';
 import type { GameScene } from '@/scenes/GameScene';
 
 /**
@@ -69,6 +70,13 @@ const GHOST_TINTS = [0xff3d9e, 0x38f8ff];
  * (`gameState.rewinds`).
  */
 export class Patch extends Player {
+  /**
+   * What you actually see. The physics sprite is invisible so the skin can
+   * squash and stretch without changing the collision box (Arcade resizes
+   * bodies with scale).
+   */
+  readonly skin: Phaser.GameObjects.Sprite;
+  private squash = { x: 1, y: 1 };
   private dashing = false;
   private dashStart = 0;
   private dashUntil = 0;
@@ -85,6 +93,69 @@ export class Patch extends Player {
   private noclipReadyAt = 0;
   /** Last spot outside any wall, in case noclip runs out inside one. */
   private safeSpot = { x: 0, y: 0 };
+
+  constructor(scene: Phaser.Scene, x: number, y: number, spec: PlayerSpec) {
+    super(scene, x, y, spec);
+    this.skin = scene.add.sprite(x, y, spec.texture, spec.anims.idle[0] ?? 0).setDepth(DEPTH.player);
+    this.setVisible(false);
+    scene.events.on('postupdate', this.syncSkin, this);
+    this.once('destroy', () => {
+      scene.events.off('postupdate', this.syncSkin, this);
+      this.skin.destroy();
+    });
+    this.syncSkin();
+  }
+
+  override glowTarget(): Phaser.GameObjects.Sprite {
+    return this.skin;
+  }
+
+  /** Copy frame, flip, tint and alpha to the visible skin, plus squash. */
+  private syncSkin(): void {
+    const skin = this.skin;
+    if (!skin.active) return;
+    if (skin.frame.name !== this.frame.name || skin.texture.key !== this.texture.key) {
+      skin.setTexture(this.texture.key, this.frame.name);
+    }
+    const { offsetY, height } = this.spec.body;
+    const feet = this.flipY ? (this.height - offsetY - height) / this.height : (offsetY + height) / this.height;
+    skin.setOrigin(0.5, feet);
+    skin.setPosition(this.x, this.y + (feet - 0.5) * this.height);
+    skin.setFlip(this.flipX, this.flipY);
+    skin.setAlpha(this.alpha);
+    skin.setScale(this.squash.x, this.squash.y);
+    if (this.isTinted) {
+      skin.tintFill = this.tintFill;
+      skin.setTint(this.tintTopLeft);
+    } else if (skin.isTinted) {
+      skin.clearTint();
+    }
+  }
+
+  /** Squash on landing, stretch on take-off. Visual only. */
+  private squashTo(x: number, y: number): void {
+    this.scene.tweens.killTweensOf(this.squash);
+    this.squash.x = x;
+    this.squash.y = y;
+    this.scene.tweens.add({ targets: this.squash, x: 1, y: 1, duration: 150, ease: 'Quad.easeOut' });
+  }
+
+  /** A puff of dust at the feet. */
+  private dust(amount: number): void {
+    const feetY = this.gravityDir > 0 ? this.body.bottom : this.body.top;
+    const puff = this.scene.add.particles(this.x, feetY, TEX.particle, {
+      speedX: { min: -90, max: 90 },
+      speedY: { min: -40 * this.gravityDir, max: -5 * this.gravityDir },
+      lifespan: 320,
+      scale: { start: 0.8, end: 0 },
+      alpha: { start: 0.7, end: 0 },
+      tint: 0x9fb4cc,
+      emitting: false,
+    });
+    puff.setDepth(DEPTH.player - 1);
+    puff.explode(amount);
+    this.scene.time.delayedCall(450, () => puff.destroy());
+  }
 
   get isDashing(): boolean {
     return this.dashing;
@@ -115,7 +186,12 @@ export class Patch extends Player {
     if (onGround) this.airDashReady = true;
 
     // Landing thud: only after a real fall, not every bump.
-    if (onGround && this.wasAirborne && this.peakFall > 260) bus.emit('sfx', { name: 'land' });
+    if (onGround && this.wasAirborne && this.peakFall > 260) {
+      bus.emit('sfx', { name: 'land' });
+      const hard = Math.min(1, (this.peakFall - 260) / 500);
+      this.squashTo(1.15 + 0.15 * hard, 0.82 - 0.1 * hard);
+      this.dust(4 + Math.round(4 * hard));
+    }
     if (onGround) this.peakFall = 0;
     else this.peakFall = Math.max(this.peakFall, this.body.velocity.y * this.gravityDir);
     this.wasAirborne = !onGround;
@@ -127,7 +203,11 @@ export class Patch extends Player {
     // stomps happen in physics callbacks), so a big upward change is a jump,
     // even when a quick tap cuts it on the same frame.
     const vy = this.body.velocity.y * this.gravityDir;
-    if (vy < -100 && vy < vyBefore - 150) bus.emit('sfx', { name: 'jump' });
+    if (vy < -100 && vy < vyBefore - 150) {
+      bus.emit('sfx', { name: 'jump' });
+      this.squashTo(0.82, 1.2);
+      if (onGround) this.dust(3);
+    }
 
     if (wantsDash) this.tryStartDash(time);
     if (this.dashing) this.updateDash(time);

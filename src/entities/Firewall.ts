@@ -61,6 +61,7 @@ export class Firewall implements Hackable {
     this.beam = scene.add.rectangle(this.baseX, this.baseY, w, h, RED, 1).setDepth(DEPTH.hazards + 1);
     scene.physics.add.existing(this.beam);
     scene.groups.lethal.add(this.beam);
+    this.beam.setData('cause', 'laser');
     const body = this.beam.body as Phaser.Physics.Arcade.Body;
     body.setAllowGravity(false);
     body.setImmovable(true);

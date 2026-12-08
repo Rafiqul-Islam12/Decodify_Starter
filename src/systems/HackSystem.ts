@@ -2,7 +2,7 @@ import Phaser from 'phaser';
 import { DEPTH, GAME, SCENES } from '@/config/game';
 import { bus } from '@/core/EventBus';
 import { gameState } from '@/systems/GameState';
-import { HackRegistry, gravityScaleAt, type Hackable } from '@/systems/terminalLogic';
+import { HackRegistry, gravityScaleAt, renderCode, type Hackable } from '@/systems/terminalLogic';
 import type { GravityZone } from '@/entities/GravityZone';
 import type { Terminal } from '@/entities/Terminal';
 import type { GameScene } from '@/scenes/GameScene';
@@ -62,18 +62,48 @@ export class HackSystem {
     this.scene.scene.pause();
     this.scene.scene.launch(SCENES.TERMINAL, { terminal: this.near });
     this.scene.scene.bringToTop(SCENES.TERMINAL);
+    this.scene.scene.bringToTop(SCENES.FX);
   }
 
   /** The overlay chose an option: charge, rewrite the world, glitch. */
-  commit(terminal: Terminal, index: number): 'ok' | 'unaffordable' | 'current' | 'invalid' {
+  commit(
+    terminal: Terminal,
+    index: number,
+    viaText = false,
+  ): 'ok' | 'unaffordable' | 'current' | 'invalid' {
     const result = terminal.session.select(index, gameState.coins);
     if (!result.ok) return result.reason;
 
     gameState.spendTokens(result.cost);
-    const { target, prop } = terminal.session.config;
+    gameState.stats.terminals += 1;
+    const { target, prop, title } = terminal.session.config;
     this.registry.apply(target, prop, result.value);
     this.glitch();
+    bus.emit('terminal:solved', {
+      title,
+      code: renderCode(terminal.session.config, result.value),
+      cost: result.cost,
+      viaText,
+    });
     return 'ok';
+  }
+
+  /** The terminal in reach right now (for idle hints). */
+  get nearTerminal(): Terminal | undefined {
+    return this.near;
+  }
+
+  /** Cheapest unpaid option among the terminals ahead of `x` (Director: token shortfall). */
+  tokensNeededAfter(x: number): number {
+    let best = 0;
+    for (const t of this.terminals) {
+      if (t.x < x - 64) continue;
+      const prices = t.session.config.options.map((_, i) => t.session.priceOf(i)).filter((p) => p > 0);
+      if (prices.length === 0) continue;
+      const cheapest = Math.min(...prices);
+      best = best === 0 ? cheapest : Math.min(best, cheapest);
+    }
+    return best;
   }
 
   private glitch(): void {

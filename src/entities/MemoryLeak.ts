@@ -1,6 +1,7 @@
 import Phaser from 'phaser';
 import { DEPTH, GAME } from '@/config/game';
 import { TEX } from '@/core/textures';
+import { assist } from '@/ai/director';
 import { LeakModel } from '@/systems/hazardLogic';
 import type { Hackable, HackValue } from '@/systems/terminalLogic';
 import type { GameScene } from '@/scenes/GameScene';
@@ -33,6 +34,7 @@ export class MemoryLeak implements Hackable {
       .setDepth(DEPTH.effects - 2);
     scene.physics.add.existing(this.pool);
     scene.groups.lethal.add(this.pool);
+    this.pool.setData('cause', 'goo');
     const body = this.pool.body as Phaser.Physics.Arcade.Body;
     body.setAllowGravity(false);
     body.setImmovable(true);
@@ -57,7 +59,8 @@ export class MemoryLeak implements Hackable {
     let armed = false;
     scene.addTicker((delta) => {
       armed ||= scene.player.x >= triggerX;
-      this.update(armed ? delta : 0);
+      // The Glitch Director can slow the goo (never below 0.6x).
+      this.update(armed ? delta * assist.gooScale : 0);
     });
     // Feet are ~12 px below Patch's centre; keep a little extra room.
     scene.addLethalProbe((_x, y) => y + 36 >= this.model.surface);

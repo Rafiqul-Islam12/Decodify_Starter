@@ -77,3 +77,22 @@ describe('SaveManager', () => {
     expect(second.isUnlocked('1-3')).toBe(true);
   });
 });
+
+describe('SaveManager best times and ghosts', () => {
+  it('keeps the fastest time and the best rank', () => {
+    const save = new SaveManager(null);
+    expect(save.recordBest('1-1', { coins: 3, score: 30, timeMs: 50_000, rank: 'B' })).toBe(true);
+    expect(save.recordBest('1-1', { coins: 1, score: 10, timeMs: 60_000, rank: 'S' })).toBe(false);
+    expect(save.recordBest('1-1', { coins: 1, score: 10 })).toBe(false);
+    expect(save.bestFor('1-1')).toEqual({ coins: 3, score: 30, timeMs: 50_000, rank: 'S' });
+    expect(save.recordBest('1-1', { coins: 1, score: 10, timeMs: 40_000 })).toBe(true);
+    expect(save.bestFor('1-1')?.timeMs).toBe(40_000);
+  });
+
+  it('stores and returns a ghost run', () => {
+    const save = new SaveManager(null);
+    expect(save.ghostFor('1-1')).toBeUndefined();
+    save.saveGhost('1-1', { timeMs: 1000, points: [1, 2, 3, 4] });
+    expect(save.ghostFor('1-1')?.points).toEqual([1, 2, 3, 4]);
+  });
+});

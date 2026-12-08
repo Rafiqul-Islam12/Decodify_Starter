@@ -10,7 +10,21 @@ export interface StorageLike {
 export interface BestEntry {
   coins: number;
   score: number;
+  /** Fastest clear without assist mode, ms. */
+  timeMs?: number;
+  /** Best rank earned: S, A or B. */
+  rank?: string;
 }
+
+/** A recorded best run: Patch's position every GHOST_STEP_MS, flattened x,y pairs. */
+export interface GhostRun {
+  timeMs: number;
+  points: number[];
+}
+
+export const GHOST_STEP_MS = 100;
+const GHOST_KEY = 'decodify.ghost.v1';
+const RANKS = ['B', 'A', 'S'];
 
 export interface SaveData {
   version: 1;
@@ -121,13 +135,51 @@ export class SaveManager {
     return this.data.best[levelId];
   }
 
-  recordBest(levelId: string, entry: BestEntry): void {
+  /** Merge a finished run into the bests. Returns true when the time is a new best. */
+  recordBest(levelId: string, entry: BestEntry): boolean {
     const previous = this.data.best[levelId];
+    const newTime =
+      entry.timeMs !== undefined && (previous?.timeMs === undefined || entry.timeMs < previous.timeMs);
+    const rank =
+      RANKS.indexOf(entry.rank ?? '') > RANKS.indexOf(previous?.rank ?? '') ? entry.rank : previous?.rank;
     this.data.best[levelId] = {
       coins: Math.max(previous?.coins ?? 0, entry.coins),
       score: Math.max(previous?.score ?? 0, entry.score),
+      ...(newTime ? { timeMs: entry.timeMs } : previous?.timeMs !== undefined ? { timeMs: previous.timeMs } : {}),
+      ...(rank ? { rank } : {}),
     };
     this.persist();
+    return newTime;
+  }
+
+  /* ------------------------------------------------- speedrun ghost */
+
+  private ghosts(): Record<string, GhostRun> {
+    if (!this.storage) return this.memoryGhosts;
+    try {
+      const raw = JSON.parse(this.storage.getItem(GHOST_KEY) ?? '{}') as Record<string, GhostRun>;
+      return raw && typeof raw === 'object' ? raw : {};
+    } catch {
+      return {};
+    }
+  }
+
+  private memoryGhosts: Record<string, GhostRun> = {};
+
+  ghostFor(levelId: string): GhostRun | undefined {
+    const ghost = this.ghosts()[levelId];
+    return ghost && Array.isArray(ghost.points) && typeof ghost.timeMs === 'number' ? ghost : undefined;
+  }
+
+  saveGhost(levelId: string, run: GhostRun): void {
+    const all = this.ghosts();
+    all[levelId] = run;
+    if (!this.storage) return;
+    try {
+      this.storage.setItem(GHOST_KEY, JSON.stringify(all));
+    } catch {
+      // Quota: the ghost is a nice-to-have.
+    }
   }
 
   hasFragment(id: string): boolean {
@@ -143,6 +195,12 @@ export class SaveManager {
   reset(): void {
     this.data = defaultSave();
     this.persist();
+    this.memoryGhosts = {};
+    try {
+      this.storage?.removeItem(GHOST_KEY);
+    } catch {
+      // ignore
+    }
   }
 }
 

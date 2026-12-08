@@ -56,6 +56,11 @@ export class Player extends Phaser.Physics.Arcade.Sprite {
     this.play(PLAYER_ANIM.idle);
   }
 
+  /** What should glow / be looked at. Subclasses with a separate visual return it. */
+  glowTarget(): Phaser.GameObjects.Sprite {
+    return this;
+  }
+
   /** Facing direction: 1 = right, -1 = left. */
   get direction(): number {
     return this.facing;

@@ -71,7 +71,7 @@ export class ForkBomb extends Enemy {
       if (!level.isSolidAt(aheadX, this.body.bottom + 4)) this.dir *= -1;
     }
 
-    this.setVelocityX(this.dir * this.speed);
+    this.setVelocityX(this.dir * this.moveSpeed);
     this.setFlipX(this.dir > 0);
   }
 }

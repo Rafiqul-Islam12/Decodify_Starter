@@ -1,4 +1,5 @@
 import Phaser from 'phaser';
+import { assist } from '@/ai/director';
 import { DEPTH } from '@/config/game';
 
 /**
@@ -18,6 +19,11 @@ export abstract class Enemy extends Phaser.Physics.Arcade.Sprite {
   harmlessUntil = 0;
   /** How fast the enemy patrols, px/s. */
   speed = 60;
+
+  /** Patrol speed after the Glitch Director's assist (never below 0.6x). */
+  get moveSpeed(): number {
+    return this.speed * assist.enemyScale;
+  }
 
   constructor(scene: Phaser.Scene, x: number, y: number, texture: string, frame = 0) {
     super(scene, x, y, texture, frame);
