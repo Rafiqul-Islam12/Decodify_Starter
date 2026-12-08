@@ -40,5 +40,6 @@ Move A/D/arrows, Jump Space/W/Z/Up, Dash Shift, Rewind X, Terminal E, Noclip N (
 ## Progress (update at end of every step)
 - STEP 1 DONE: layer themes + CRT/vignette (54fcdaf), neon art (10c7ac3), checkpoint (bf1b5b7), Glitch Dash + corrupt tile (6b6702e), Rewind (a0b657a), WebAudio synth + mute (49ae71c); HUD fix (ac547dc).
 - STEP 2 DONE: Patch Terminals (2ab16fc), ForkBomb (302e435), firewall lasers (f980e99), MemoryLeak + level 1-4 (41d9953), unit tests (86d6f7d); fixes: checkpoint trigger (32483db), toast position (0b5ebe7), token softlock (82d6fee).
-- Levels so far: 1-1, 1-2, 1-3 Debug Lab, 1-4 Heap Overflow. Token budget per terminal is enforced by tests/unit/tokenBudget.test.ts.
+- STEP 3 DONE: dev.comment (b5d1091), fake.wall (0bce6c0), BUG markers (a079615), cmd.fragment + noclip + secret level + bash_history (0d7e2af), hud.fall meta moment. Not browser-tested yet.
+- Levels so far: 1-1, 1-2, 1-3 Debug Lab, 1-4 Heap Overflow, secret /dev/null (SECRET_LEVEL in worlds.ts). Token budget per terminal is enforced by tests/unit/tokenBudget.test.ts.
 - Not yet done: README controls, Title subtitle still "a platformer starter kit", no touch button for E.
