@@ -1,5 +1,5 @@
 import Phaser from 'phaser';
-import { DEPTH, GAME } from '@/config/game';
+import { DEPTH, GAME, HUD_BAR_HEIGHT } from '@/config/game';
 import {
   TUNING,
   TUNING_KEYS,
@@ -19,31 +19,34 @@ import { bus } from '@/core/EventBus';
  *   - / =  decrease / increase
  *   0      reset everything
  */
+const PAD_X = 10;
+const PAD_Y = 8;
+const MARGIN = 6;
+
 export class TuningPanel {
   private container: Phaser.GameObjects.Container;
+  private bg: Phaser.GameObjects.Rectangle;
   private text: Phaser.GameObjects.Text;
   private index = 0;
   private open = false;
 
   constructor(private scene: Phaser.Scene) {
-    const width = 460;
-    const height = 470;
-    const x = GAME.WIDTH - width / 2 - 16;
-    const y = height / 2 + 16;
+    // Compact and docked to the right edge, just under the HUD bar, so it
+    // never hides the stats. It sizes itself to its text in refresh().
+    this.bg = scene.add
+      .rectangle(0, 0, 10, 10, 0x0b1220, 0.9)
+      .setOrigin(0)
+      .setStrokeStyle(1, 0x3a465a, 1);
 
-    const bg = scene.add
-      .rectangle(0, 0, width, height, 0x0b1220, 0.9)
-      .setStrokeStyle(2, 0x3a465a, 1);
-
-    this.text = scene.add.text(-width / 2 + 16, -height / 2 + 12, '', {
+    this.text = scene.add.text(PAD_X, PAD_Y, '', {
       fontFamily: GAME.MONO,
-      fontSize: '12px',
+      fontSize: '11px',
       color: '#dbe7ff',
-      lineSpacing: 4,
+      lineSpacing: 2,
     });
 
     this.container = scene.add
-      .container(x, y, [bg, this.text])
+      .container(0, 0, [this.bg, this.text])
       .setScrollFactor(0)
       .setDepth(DEPTH.overlay)
       .setVisible(false);
@@ -95,17 +98,23 @@ export class TuningPanel {
   };
 
   private refresh(): void {
-    const lines = ['TUNING PANEL   ~ to close', ''];
+    const lines = ['TUNING   ~ to close', ''];
 
     TUNING_KEYS.forEach((key, i) => {
       const meta = TUNING_META[key];
       const marker = i === this.index ? '▶' : ' ';
-      const name = meta.label.padEnd(20, ' ');
+      const name = meta.label.padEnd(18, ' ');
       const value = meta.step < 1 ? TUNING[key].toFixed(2) : Math.round(TUNING[key]).toString();
       lines.push(`${marker} ${name} ${value.padStart(6, ' ')}`);
     });
 
-    lines.push('', '[ ] select    - = adjust    0 reset');
+    lines.push('', '[ ] select  - = adjust  0 reset');
     this.text.setText(lines.join('\n'));
+
+    // Fit the background to the text and keep the panel docked top-right.
+    const width = Math.ceil(this.text.width) + PAD_X * 2;
+    const height = Math.ceil(this.text.height) + PAD_Y * 2;
+    this.bg.setSize(width, height);
+    this.container.setPosition(GAME.WIDTH - width - MARGIN, HUD_BAR_HEIGHT + MARGIN);
   }
 }

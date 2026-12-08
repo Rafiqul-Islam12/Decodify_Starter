@@ -1,10 +1,14 @@
 import Phaser from 'phaser';
-import { DEPTH, GAME, SCENES } from '@/config/game';
+import { DEPTH, GAME, HUD_BAR_HEIGHT, SCENES } from '@/config/game';
 import { bus } from '@/core/EventBus';
 import { TEX } from '@/core/textures';
 import { getLevel } from '@/levels/worlds';
 import { REWINDS_PER_LEVEL, gameState } from '@/systems/GameState';
 import { TouchControls } from '@/ui/TouchControls';
+
+// Two rows inside the HUD bar (HUD_BAR_HEIGHT); nothing else covers the play area.
+const ROW1 = 20;
+const ROW2 = 43;
 
 /**
  * Heads-up display, running as a parallel scene above the game.
@@ -32,25 +36,25 @@ export class HudScene extends Phaser.Scene {
     const level = getLevel(this.levelId);
 
     this.add
-      .rectangle(0, 0, GAME.WIDTH, 54, 0x0b1220, 0.5)
+      .rectangle(0, 0, GAME.WIDTH, HUD_BAR_HEIGHT, 0x0b1220, 0.7)
       .setOrigin(0)
       .setScrollFactor(0)
       .setDepth(DEPTH.hud - 1);
 
-    this.add.image(30, 27, TEX.coin).setScrollFactor(0).setDepth(DEPTH.hud);
+    this.add.image(30, ROW1, TEX.coin).setScrollFactor(0).setDepth(DEPTH.hud);
 
     this.coinsText = this.add
-      .text(48, 27, '', { fontFamily: GAME.FONT, fontSize: '18px', color: '#ffe9a8' })
+      .text(48, ROW1, '', { fontFamily: GAME.FONT, fontSize: '18px', color: '#ffe9a8' })
       .setOrigin(0, 0.5)
       .setDepth(DEPTH.hud);
 
     this.scoreText = this.add
-      .text(136, 27, '', { fontFamily: GAME.MONO, fontSize: '14px', color: '#dbe7ff' })
+      .text(136, ROW1, '', { fontFamily: GAME.MONO, fontSize: '14px', color: '#dbe7ff' })
       .setOrigin(0, 0.5)
       .setDepth(DEPTH.hud);
 
     this.add
-      .text(GAME.WIDTH / 2, 16, level?.name ?? '', {
+      .text(GAME.WIDTH / 2, 9, level?.name ?? '', {
         fontFamily: GAME.FONT,
         fontSize: '17px',
         color: '#ffffff',
@@ -60,12 +64,12 @@ export class HudScene extends Phaser.Scene {
       .setShadow(0, 2, '#00000088', 3);
 
     this.livesText = this.add
-      .text(GAME.WIDTH - 62, 27, '', { fontFamily: GAME.FONT, fontSize: '20px', color: '#ff8ba5' })
+      .text(GAME.WIDTH - 62, ROW1, '', { fontFamily: GAME.FONT, fontSize: '20px', color: '#ff8ba5' })
       .setOrigin(1, 0.5)
       .setDepth(DEPTH.hud);
 
     this.add
-      .text(GAME.WIDTH - 24, 27, '❚❚', {
+      .text(GAME.WIDTH - 24, ROW1, '❚❚', {
         fontFamily: GAME.MONO,
         fontSize: '16px',
         color: '#ffffff',
@@ -91,12 +95,14 @@ export class HudScene extends Phaser.Scene {
 
     this.refreshStats();
 
-    // Ability row: dash readiness and rewind charges, fed by the bus.
+    // Ability row (second line of the bar): dash readiness and rewind charges.
     this.dashText = this.add
-      .text(18, 66, '', { fontFamily: GAME.MONO, fontSize: '12px', color: '#ff7ac6' })
+      .text(18, ROW2, '', { fontFamily: GAME.MONO, fontSize: '11px', color: '#ff7ac6' })
+      .setOrigin(0, 0.5)
       .setDepth(DEPTH.hud);
     this.rewindText = this.add
-      .text(150, 66, '', { fontFamily: GAME.MONO, fontSize: '12px', color: '#38f8ff' })
+      .text(136, ROW2, '', { fontFamily: GAME.MONO, fontSize: '11px', color: '#38f8ff' })
+      .setOrigin(0, 0.5)
       .setDepth(DEPTH.hud);
     this.setDash(true);
     this.setRewinds(gameState.rewinds);

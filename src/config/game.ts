@@ -12,6 +12,12 @@ export const GAME = {
   MONO: 'ui-monospace, "Cascadia Mono", Menlo, monospace',
 } as const;
 
+/**
+ * Height of the HUD bar at the top of the screen, px. The HUD keeps its
+ * stats inside it, and overlays (like the tuning panel) dock below it.
+ */
+export const HUD_BAR_HEIGHT = 54;
+
 /** Draw order. Higher numbers render on top. */
 export const DEPTH = {
   background: -100,
