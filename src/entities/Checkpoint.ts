@@ -5,6 +5,8 @@ import { addGlow } from '@/core/fx';
 import { TEX } from '@/core/textures';
 import type { GameScene } from '@/scenes/GameScene';
 
+const SAVE_COLUMN_HEIGHT = 10 * GAME.TILE_SIZE;
+
 /**
  * A save terminal. Touch it once and Patch's state is "saved": the next death
  * respawns here instead of restarting the level, and collected data bits stay
@@ -28,7 +30,10 @@ export class Checkpoint extends Phaser.Physics.Arcade.Sprite {
     this.setDepth(DEPTH.items);
     scene.add.existing(this);
     scene.physics.add.existing(this, true);
-    this.body.setSize(24, 44);
+    // The trigger is a tall column, so a high jump or a ceiling walk over the
+    // terminal still saves.
+    this.body.setSize(24, SAVE_COLUMN_HEIGHT, false);
+    this.body.setOffset(this.width / 2 - 12, this.height - SAVE_COLUMN_HEIGHT);
     scene.groups.checkpoints.add(this);
   }
 
