@@ -396,7 +396,7 @@ export async function createSector(
         notes.push('model unavailable or reply was not JSON');
         break;
       }
-      notes.push(...lastErrors.slice(0, 4));
+      for (const error of lastErrors.slice(0, 4)) if (!notes.includes(error)) notes.push(error);
       feedback = `\nYour previous level was rejected: ${lastErrors.slice(0, 6).join('; ')}. Fix these.`;
     }
   }
