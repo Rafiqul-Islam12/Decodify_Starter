@@ -2,7 +2,7 @@
   "id": "1-2",
   "world": 1,
   "name": "The Toolkit",
-  "theme": "dusk",
+  "theme": "heap",
   "playerStart": {
     "x": 2,
     "y": 13

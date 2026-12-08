@@ -33,7 +33,7 @@ export interface LevelDef {
   id: string;
   world: number;
   name: string;
-  /** Visual theme. Defaults to `meadow`. */
+  /** Visual theme. Defaults to `boot`. */
   theme?: ThemeName;
   /** Optional override; defaults to GAME.TILE_SIZE (32). */
   tileSize?: number;
@@ -49,15 +49,23 @@ export interface LevelDef {
   hint?: string;
 }
 
-export type ThemeName = 'meadow' | 'cave' | 'dusk';
+/** One theme per corrupted system layer Patch repairs. */
+export type ThemeName = 'boot' | 'heap' | 'network' | 'recycle' | 'kernel';
 
-/** Theme colours + which tile textures to draw. */
+/** Neon-terminal palette for one layer. */
 export interface Theme {
+  /** Screen background. */
   sky: number;
-  hillFar: number;
-  hillNear: number;
-  cloud: number;
+  /** Far parallax grid lines. */
+  grid: number;
+  /** Mid parallax circuit traces. */
+  circuit: number;
+  /** Floating data bits and trace nodes. */
+  data: number;
+  /** Neon accent used for glows. */
   accent: number;
+  /** Tint applied to solid/one-way tiles. */
+  tile: number;
 }
 
 /** Payloads for the global event bus. Add your own events here. */

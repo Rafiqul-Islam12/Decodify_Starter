@@ -68,6 +68,8 @@ export class PreloadScene extends Phaser.Scene {
     // Animations are registered *after* preload, so a custom hero sheet is
     // guaranteed to exist when the animation frames are resolved.
     registerAnimations(this, PLAYER_SPEC);
+    // The overlay runs for the whole session, above every other scene.
+    this.scene.launch(SCENES.FX);
     this.scene.start(SCENES.TITLE);
   }
 }
@@ -81,7 +83,7 @@ export class TitleScene extends Phaser.Scene {
   }
 
   create(): void {
-    const theme = resolveTheme('meadow');
+    const theme = resolveTheme('boot');
     createBackground(this, theme, GAME.WIDTH);
 
     const centerX = GAME.WIDTH / 2;

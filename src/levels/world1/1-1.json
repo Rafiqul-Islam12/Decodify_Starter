@@ -2,7 +2,7 @@
   "id": "1-1",
   "world": 1,
   "name": "First Steps",
-  "theme": "meadow",
+  "theme": "boot",
   "playerStart": {
     "x": 2,
     "y": 13

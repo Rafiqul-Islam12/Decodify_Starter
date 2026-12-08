@@ -4,6 +4,7 @@ import { TUNING } from '@/config/physics';
 import { resolveTheme } from '@/config/theme';
 import { createBackground } from '@/core/background';
 import { bus } from '@/core/EventBus';
+import { addGlow } from '@/core/fx';
 import { TEX } from '@/core/textures';
 import { createPlayer } from '@/content/player';
 import type { Coin } from '@/entities/Coin';
@@ -74,7 +75,12 @@ export class GameScene extends Phaser.Scene {
     this.physics.world.gravity.y = TUNING.gravity;
 
     const theme = resolveTheme(def.theme);
-    createBackground(this, theme, (def.map[0]?.length ?? 0) * GAME.TILE_SIZE);
+    createBackground(
+      this,
+      theme,
+      (def.map[0]?.length ?? 0) * GAME.TILE_SIZE,
+      def.map.length * GAME.TILE_SIZE,
+    );
 
     this.groups = {
       coins: this.physics.add.group({ allowGravity: false }),
@@ -90,6 +96,8 @@ export class GameScene extends Phaser.Scene {
 
     const spawn = this.level.tileToWorld(def.playerStart.x, def.playerStart.y);
     this.player = createPlayer(this, spawn.x, spawn.y);
+    addGlow(this.player, theme.accent, 1.5);
+    if (this.level.goal) addGlow(this.level.goal, theme.accent, 3);
 
     this.setupCamera();
     this.setupCollisions();

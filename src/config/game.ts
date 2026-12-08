@@ -39,6 +39,8 @@ export const SCENES = {
   HUD: 'Hud',
   PAUSE: 'Pause',
   RESULT: 'Result',
+  /** Screen-space overlay (vignette + CRT scanlines), always on top. */
+  FX: 'Fx',
 } as const;
 
 export const SAVE_KEY = 'decodify.save.v1';

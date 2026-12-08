@@ -5,6 +5,7 @@ import '@/content';
 import { GAME } from '@/config/game';
 import { TUNING } from '@/config/physics';
 import { BootScene, PreloadScene, TitleScene } from '@/scenes/BootScene';
+import { FxScene } from '@/scenes/FxScene';
 import { GameScene } from '@/scenes/GameScene';
 import { HudScene } from '@/scenes/HudScene';
 import { LevelSelectScene } from '@/scenes/LevelSelectScene';
@@ -16,7 +17,7 @@ const config: Phaser.Types.Core.GameConfig = {
   parent: 'game',
   width: GAME.WIDTH,
   height: GAME.HEIGHT,
-  backgroundColor: '#0d1117',
+  backgroundColor: '#050b14',
   pixelArt: true,
   roundPixels: true,
   scale: {
@@ -40,6 +41,7 @@ const config: Phaser.Types.Core.GameConfig = {
     HudScene,
     PauseScene,
     ResultScene,
+    FxScene,
   ],
 };
 
