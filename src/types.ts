@@ -51,7 +51,24 @@ export interface LevelDef {
   hints?: [string, string, string];
   /** Headline shown instead of the usual one when this level is cleared. */
   finale?: string;
+  /** Par time in seconds for the S/A/B rank. */
+  par?: number;
+  /** Shown on screen for generated levels (Corrupted Sector). */
+  seed?: number;
+  /** Where a generated level came from. */
+  generator?: 'ai' | 'procedural';
 }
+
+/** What killed Patch: ECHO, hints and the Glitch Director all care. */
+export type DeathCause = 'pit' | 'spike' | 'laser' | 'goo' | 'enemy' | 'hazard';
+
+/** Who is talking in the ECHO box. */
+export type Speaker = 'ECHO' | 'CORRUPTOR';
+
+/** Where an AI-flavoured line came from. */
+export type LineSource = 'ai' | 'cache' | 'bank';
+
+export type AiStatus = 'unknown' | 'online' | 'offline';
 
 /** One theme per corrupted system layer Patch repairs. */
 export type ThemeName = 'boot' | 'heap' | 'network' | 'recycle' | 'kernel';
@@ -112,6 +129,18 @@ export interface GameEvents {
   'level:complete': { levelId: string; coins: number; score: number; lives: number };
   'game:over': { levelId: string; coins: number; score: number };
   toast: { text: string };
+  /** A line for the HUD's ECHO box (typewriter). */
+  'echo:say': { speaker: Speaker; text: string; source: LineSource; priority?: boolean };
+  'ai:status': { status: AiStatus };
+  'player:died': { cause: DeathCause; x: number; y: number; area: string };
+  'player:hurt': { x: number; y: number };
+  'terminal:solved': { title: string; code: string; cost: number; viaText: boolean };
+  'fragment:found': { word: string; complete: boolean };
+  'checkpoint:reached': { x: number; y: number; area: string };
+  'player:idle': { nearTerminal: boolean; area: string };
+  'hint:request': { manual: boolean };
+  'director:applied': { summary: string };
+  'settings:changed': { key: string };
   /** The level name left the HUD to become a platform. */
   'hud:title-drop': { levelId: string };
   'tuning:changed': { key: string; value: number };
@@ -124,4 +153,12 @@ export interface RunResult {
   coins: number;
   score: number;
   lives: number;
+  /** Time of the finishing attempt, ms. */
+  timeMs?: number;
+  deaths?: number;
+  rewinds?: number;
+  tokensSpent?: number;
+  terminals?: number;
+  /** Assist mode was on at some point: no rank, no best time. */
+  assisted?: boolean;
 }
